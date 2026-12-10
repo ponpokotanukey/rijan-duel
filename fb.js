@@ -18,11 +18,11 @@ export async function connect() {
     uid: user.uid,
     isAnonymous: () => auth.currentUser?.isAnonymous ?? true,
     watchCards(next, err) {
-      return onSnapshot(query(collection(db, 'cards'), limit(1000)), s =>
+      return onSnapshot(query(collection(db, 'cards'), limit(1000)), { includeMetadataChanges: true }, s =>
         next(s.docs.map(d => ({ id: d.id, data: d.data() })), s.metadata.fromCache), err);
     },
     watchProfile(uid, next, err) {
-      return onSnapshot(doc(db, 'users', uid), s => next(s.exists() ? s.data() : null, s.metadata.fromCache), err);
+      return onSnapshot(doc(db, 'users', uid), { includeMetadataChanges: true }, s => next(s.exists() ? s.data() : null, s.metadata.fromCache), err);
     },
     saveProfile: (uid, data) => setDoc(doc(db, 'users', uid), data),
     async addCard(id, row, dataURL) {
