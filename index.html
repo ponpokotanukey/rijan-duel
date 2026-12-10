@@ -360,8 +360,8 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const RAR=['C','UC','R','VR','SR'];
 const CIV={light:{n:'光',c:'#d9a514'},water:{n:'水',c:'#2b7de9'},dark:{n:'闇',c:'#5b3a8c'},fire:{n:'火',c:'#e0452b'},nature:{n:'自然',c:'#2e9e52'}};
-const EFFS={none:'',draw1:'カードを1枚引く。',draw2:'カードを2枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',destroy3:'相手のパワー3000以下のクリーチャーを1体破壊する。',destroy5:'相手のパワー5000以下のクリーチャーを1体破壊する。',bounce:'相手のクリーチャーを1体、手札に戻す。',tap:'相手のクリーチャーを1体タップする。',tapAll:'相手のクリーチャーをすべてタップする。',destroyAll:'バトルゾーンのクリーチャーをすべて破壊する。',destroyAny:'相手のクリーチャーを1体破壊する。',discard:'相手の手札をランダムに1枚捨てさせる。',regrow:'自分の墓地からクリーチャーを1体手札に戻す。',toMana:'相手のクリーチャーを1体、相手のマナゾーンに置く。'};
-const AEFF=['draw1','tap','destroy3','discard','mana1'],DEFF={draw1:'カードを1枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',toHand:'このクリーチャーを手札に戻す。'};
+const EFFS={none:'',draw1:'カードを1枚引く。',draw2:'カードを2枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',destroy3:'相手のパワー3000以下のクリーチャーを1体破壊する。',destroy5:'相手のパワー5000以下のクリーチャーを1体破壊する。',bounce:'相手のクリーチャーを1体、手札に戻す。',tap:'相手のクリーチャーを1体タップする。',tapAll:'相手のクリーチャーをすべてタップする。',destroyAll:'バトルゾーンのクリーチャーをすべて破壊する。',destroyAny:'相手のクリーチャーを1体破壊する。',discard:'相手の手札をランダムに1枚捨てさせる。',regrow:'自分の墓地からクリーチャーを1体手札に戻す。',toMana:'相手のクリーチャーを1体、相手のマナゾーンに置く。',search:'山札からクリーチャーを1枚選んで手札に加え、山札をシャッフルする。',mana2:'山札の上から2枚をマナゾーンに置く。',destroyBlocker:'相手のブロッカーを1体破壊する。',shieldBreak:'相手のシールドを1枚ブレイクする。',manaRecover:'自分のマナゾーンからカードを1枚手札に戻す。'};
+const AEFF=['draw1','tap','destroy3','discard','mana1','bounce','destroyBlocker'],DEFF={draw1:'カードを1枚引く。',draw2:'カードを2枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',toHand:'このクリーチャーを手札に戻す。',discard:'相手の手札をランダムに1枚捨てさせる。'};
 const RACES={light:['雀天使','ガーディアン'],water:['リキッド雀士','サイバーロード'],dark:['雀鬼','デーモン・コマンド'],fire:['ドラゴン雀士','アーマード・ドラゴン'],nature:['ビーストフォーク','ツモ獣']};
 
 /* ---------- card data ---------- */
@@ -402,6 +402,10 @@ mk('b32','起き上がり狩りのカン','fire','creature',5,6000,'R','狩','�
 mk('b33','ナチュラル・トラップ','nature','spell',6,0,'R','罠','',{trigger:1},'toMana'),
 mk('b34','進化獣ガイア・ハネマン','nature','creature',5,9000,'VR','跳','ビーストフォーク',{evo:1,wb:1},'mana1'),
 mk('b35','森の守り手ホンイツ','nature','creature',4,4000,'UC','混','ツモ獣',{blocker:1,de:'toHand'},'','何度でも、森へ帰る。'),
+mk('b36','クリムゾン・ロン','fire','spell',3,0,'UC','紅','',{trigger:1},'shieldBreak','当たり牌は、盾ごと貫く。'),
+mk('b37','情報屋チー・ハッカー','water','creature',4,2000,'UC','情','サイバーロード',{trigger:1},'search'),
+mk('b38','豊穣のマナ象ホンロウ','nature','creature',5,5000,'R','象','ジャイアント',{de:'mana1'},'mana2','一歩ごとに、大地が実る。'),
+mk('b39','盾狩りドラゴ・ターツ','fire','creature',4,3500,'UC','盾','ドラゴン雀士',{sa:1},'destroyBlocker'),
 ];
 const CARDS={};BUILTIN.forEach(c=>CARDS[c.id]=c);
 let POOL=[...BUILTIN];
@@ -528,7 +532,7 @@ function renderRules(){if(!$('#rules').classList.contains('on'))return;$('#anatC
 function renderAll(){renderRules();renderDeckSel();renderGachaInfo();renderAllCards();renderCollection();renderDeck()}
 
 /* ---------- decks / collection ---------- */
-const PRACTICE=(()=>{const o={};BUILTIN.forEach(c=>o[c.id]=1);['b01','b05','b09','b13','b16'].forEach(id=>o[id]=2);return o})();
+const PRACTICE=(()=>{const o={};BUILTIN.forEach(c=>o[c.id]=1);['b13'].forEach(id=>o[id]=2);return o})();
 const deckIds=cards=>Object.entries(cards).flatMap(([id,n])=>CARDS[id]?Array(n).fill(id):[]);
 const deckSize=cards=>Object.entries(cards).reduce((a,[id,n])=>a+(CARDS[id]?n:0),0);
 function autoBuild(avail){ // avail [{c,max}]
@@ -635,7 +639,7 @@ async function loadTpl(){if(TPL)return TPL;const r=await fetch('cards.json');con
   TPL=a.map((x,i)=>{const c=norm({name:x[0],civ:x[1],type:'creature',cost:x[2],power:x[3],race:x[4],kw:x[5],eff:x[6],flavor:x[7],rarity:x[8]},'t'+i);c.no=i+1;
     const k=c.kw,e=c.eff;let at=.5+(k.sa?.25:0)+(k.mf?.15:0)+(k.slayer?.1:0)+(k.au?.15:0)+(k.unb?.1:0)+(k.ae?.1:0)+(k.pa?.2:0)+(k.wb||k.tb?.1:0)+(/destroy|tap/.test(e)?.15:0)-(k.blocker?.3:0)-(k.na?.15:0)-(/draw|mana|shield|bounce/.test(e)?.1:0)+.15*(c.power/c.cost/1000-1);
     c.at=Math.max(0,Math.min(1,at));c.st=(c.cost-1)/8;
-    c.tags=new Set([(k.sa||k.mf)&&'sa',(k.wb||k.tb||k.pa||k.unb||k.evo)&&'br',(k.blocker||e==='shield1'||k.de)&&'df',(/destroy|toMana/.test(e)||k.slayer||k.au||/destroy/.test(k.ae))&&'rm',(/draw|regrow/.test(e)||k.ae==='draw1'||k.de==='draw1')&&'dr',(e==='mana1'||k.de==='mana1'||k.ae==='mana1')&&'mn',(/bounce|tap|discard/.test(e)||/tap|discard/.test(k.ae))&&'jm'].filter(Boolean));return c});
+    c.tags=new Set([(k.sa||k.mf)&&'sa',(k.wb||k.tb||k.pa||k.unb||k.evo)&&'br',(k.blocker||e==='shield1'||k.de)&&'df',(/destroy|toMana/.test(e)||k.slayer||k.au||/destroy/.test(k.ae))&&'rm',k.trigger&&'df',(/draw|regrow|search/.test(e)||/draw/.test(k.ae+k.de))&&'dr',(/mana/.test(e)||/mana/.test(k.ae+k.de))&&'mn',(/bounce|tap|discard|shieldBreak/.test(e)||/tap|discard|bounce/.test(k.ae+k.de))&&'jm'].filter(Boolean));return c});
   return TPL}
 async function shrink(){
   if(!BM)throw 0;const cg=cropGeom();
@@ -792,6 +796,8 @@ function destroy(z){for(const P of G.p){const i=P.bz.indexOf(z);if(i<0)continue;
   (z.under||[]).forEach(u=>P.grave.push(u));const de=z.c.kw.de;
   if(de==='toHand'){P.hand.push(z.c);log(`「${z.c.name}」は${who(s)}の手札に戻った`)}else P.grave.push(z.c);
   if(de==='draw1'&&P.deck.length){P.hand.push(P.deck.shift());log(`${who(s)}は1枚引いた`)}
+  if(de==='draw2'){for(let k=0;k<2&&P.deck.length;k++)P.hand.push(P.deck.shift());log(`${who(s)}は2枚引いた`)}
+  if(de==='discard'){const O=G.p[1-s];if(O.hand.length){const c=O.hand.splice(Math.floor(Math.random()*O.hand.length),1)[0];O.grave.push(c);log(`${who(1-s)}は手札の「${c.name}」を捨てた`)}}
   if(de==='mana1'&&P.deck.length){P.mana.push({c:P.deck.shift(),t:false});log(`${who(s)}のマナが1枚増えた`)}
   if(de==='shield1'&&P.deck.length){P.shields.push(P.deck.shift());log(`${who(s)}のシールドが1枚増えた`)}}}
 function leaveBz(P,z){P.bz.splice(P.bz.indexOf(z),1);(z.under||[]).forEach(u=>P.grave.push(u))}
@@ -810,6 +816,15 @@ async function resolveEff(s,eff){
     case'destroyAll':[...G.p[0].bz,...G.p[1].bz].forEach(destroy);break;
     case'destroyAny':{const z=await chooseTarget(s,op.bz,'破壊する');if(z)destroy(z);break}
     case'toMana':{const z=await chooseTarget(s,op.bz,'マナゾーンに送る');if(z){leaveBz(op,z);op.mana.push({c:z.c,t:false});log(`「${z.c.name}」は${who(1-s)}のマナゾーンに置かれた`)}break}
+    case'mana2':{let n=0;for(;n<2&&me.deck.length;n++)me.mana.push({c:me.deck.shift(),t:false});if(n)log(`${who(s)}のマナが${n}枚増えた`);break}
+    case'destroyBlocker':{const z=await chooseTarget(s,op.bz.filter(z=>z.c.kw.blocker),'ブロッカーを破壊');if(z)destroy(z);break}
+    case'shieldBreak':if(op.shields.length){log(`${who(1-s)}のシールドを1枚ブレイク！`);await shieldBroken(1-s,op.shields.pop())}break;
+    case'search':{const cs=me.deck.filter(c=>c.type==='creature');if(!cs.length)break;const uniq=[...new Map(cs.map(c=>[c.id,c])).values()];let c;
+      if(isAI(s))c=uniq.reduce((a,b)=>b.cost>a.cost?b:a);else c=await decide(s,'山札から手札に加える','クリーチャーを選ぶ',uniq.slice(0,20).map(x=>({l:`${x.name}（コスト${x.cost}）`,v:x})),null);
+      if(c){me.deck.splice(me.deck.indexOf(c),1);me.hand.push(c);shuffle(me.deck);log(`${who(s)}は山札から「${c.name}」を手札に加えた`)}break}
+    case'manaRecover':{if(!me.mana.length)break;let m;
+      if(isAI(s))m=me.mana.reduce((a,b)=>b.c.cost>a.c.cost?b:a);else m=await decide(s,'マナゾーンから手札に戻す','カードを選ぶ',me.mana.map(x=>({l:`${x.c.name}（コスト${x.c.cost}）`,v:x})),null);
+      if(m){me.mana.splice(me.mana.indexOf(m),1);me.hand.push(m.c);log(`${who(s)}はマナゾーンの「${m.c.name}」を手札に戻した`)}break}
     case'discard':if(op.hand.length){const c=op.hand.splice(Math.floor(Math.random()*op.hand.length),1)[0];op.grave.push(c);log(`${who(1-s)}は手札の「${c.name}」を捨てた`)}break;
     case'regrow':{const cs=me.grave.filter(c=>c.type==='creature');if(!cs.length)break;let c;
       if(isAI(s))c=cs.reduce((a,b)=>b.cost>a.cost?b:a);else c=await decide(s,'墓地から手札に戻す','クリーチャーを選ぶ',cs.map(x=>({l:`${x.name}（コスト${x.cost}）`,v:x})),null);
@@ -860,6 +875,7 @@ function cpuWant(c){const op=G.p[ME].bz,me=G.p[CPU].bz;
   if(c.eff==='destroy3'||c.eff==='destroy5')return op.some(z=>pw(z)<=(c.eff==='destroy3'?3000:5000));
   if(c.eff==='bounce'||c.eff==='tap'||c.eff==='tapAll')return op.length>0;
   if(c.eff==='destroyAny'||c.eff==='toMana')return op.length>0;
+  if(c.eff==='destroyBlocker')return op.some(z=>z.c.kw.blocker);
   if(c.eff==='destroyAll')return op.length>=me.length+2;return true}
 async function cpuTurn(g){const P=G.p[CPU];await sleep(700);if(G!==g)return;
   if(P.hand.length){const civs=new Set(P.mana.map(m=>m.c.civ));
