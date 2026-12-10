@@ -177,7 +177,7 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
 </style>
 <div class="setup">
   <label for="deckSel" class="note">使用デッキ</label><select id="deckSel"></select>
-  <button class="red" id="startBtn">CPUと対戦</button>
+  <select id="cpuLv" aria-label="CPUの強さ"><option value="normal">CPU：ふつう</option><option value="strong">CPU：強い（マナ+2・手札+1で開始）</option></select><button class="red" id="startBtn">CPUと対戦</button>
   <span class="sep" style="width:1px;height:28px;background:var(--line)"></span>
   <button id="hostBtn">部屋を作る（対人）</button>
   <input type="text" id="joinCode" inputmode="numeric" maxlength="4" placeholder="合言葉4桁" style="width:8em" aria-label="合言葉">
@@ -701,7 +701,7 @@ function renderAllCards(){
 $('#allGrid').onclick=e=>{const c=e.target.closest('.card');if(c)manageCard(CARDS[c.dataset.id])};
 
 /* ---------- battle engine (CPU / online) ---------- */
-const CPU=1;let G=null,busy=false,IID=0,MODE='cpu',ME=0,ROOM=null,roomOff=null,shownEnd=false,answered=null;
+const CPU=1;let G0LV='normal';let G=null,busy=false,IID=0,MODE='cpu',ME=0,ROOM=null,roomOff=null,shownEnd=false,answered=null;
 const OPPS=()=>1-ME;
 const who=s=>`§${s}§`;
 const fmt=t=>String(t??'').replace(/§(\d)§/g,(m,d)=>+d===ME?'あなた':(MODE==='online'?(G?.names?.[+d]||'相手'):'相手'));
@@ -709,7 +709,19 @@ const isAI=s=>MODE==='cpu'&&s!==ME;
 const isRemote=s=>MODE==='online'&&s!==ME;
 const inst=d=>({...d,kw:{...d.kw},iid:++IID});
 function mkP(ids){const deck=shuffle(ids.filter(id=>CARDS[id]).map(id=>inst(CARDS[id])));const shields=deck.splice(0,5),hand=deck.splice(0,5);return{deck,hand,shields,mana:[],bz:[],grave:[]}}
-function cpuDeck(){const civs=shuffle(Object.keys(CIV)).slice(0,2);const av=POOL.filter(c=>civs.includes(c.civ)).map(c=>({c,max:3}));const r=autoBuild(av.length>=14?av:POOL.map(c=>({c,max:3})));let ids=deckIds(r.cards);while(ids.length<40)ids.push(pick(POOL).id);return ids}
+const EVAL={draw1:1,draw2:2,mana1:1,mana2:2,shield1:1.2,tap:.7,tapAll:2,destroy3:1.5,destroy5:2.5,destroyAny:3,destroyAll:2,bounce:1.5,discard:1,regrow:1,toMana:2.5,search:1.2,destroyBlocker:1.2,shieldBreak:1.5,manaRecover:.7};
+function cardVal(c){const k=c.kw;let v=(c.type==='creature'?c.power/1000:0)+(EVAL[c.eff]||0)+(k.sa?1:0)+(k.mf?.6:0)+(k.unb?1:0)+(k.au?.8:0)+(k.slayer?1.2:0)+(k.trigger?1:0)+(k.blocker?.5:0)+(k.wb?1:0)+(k.tb?2:0)+(k.ae?1:0)+(k.de?.6:0)+(k.pa||0)/2000-(k.na?.8:0);return v}
+const threat=z=>pw(z)/1000+(z.c.kw.tb?3:z.c.kw.wb?1.5:0)+(z.c.kw.blocker?.8:0)+(z.c.kw.unb?1:0)+(z.c.kw.slayer?1:0)+(z.c.kw.ae?.8:0)+(z.t?0:.3);
+function strongDeck(){
+  const by={};POOL.forEach(c=>{by[c.civ]=by[c.civ]||[];by[c.civ].push(c)});
+  const civScore=c=>(by[c]||[]).map(x=>cardVal(x)-x.cost*.9).sort((a,b)=>b-a).slice(0,14).reduce((a,b)=>a+b,0);
+  const civs=Object.keys(CIV).sort((a,b)=>civScore(b)-civScore(a)).slice(0,3);const pick2=shuffle(civs).slice(0,2);
+  const cand=POOL.filter(c=>pick2.includes(c.civ)&&!(c.kw.evo&&false)).map(c=>({c,sc:cardVal(c)-c.cost*.9+(c.kw.trigger?.5:0)})).sort((a,b)=>b.sc-a.sc);
+  const want=[[1,3,15],[4,5,14],[6,10,11]];const ids=[];
+  for(const[lo,hi,n]of want){let k=0;for(const x of cand){if(k>=n)break;if(x.c.cost<lo||x.c.cost>hi)continue;const have=ids.filter(i=>i===x.c.id).length;const add=Math.min(3-have,n-k);for(let i=0;i<add;i++)ids.push(x.c.id);k+=add}}
+  for(const x of cand){if(ids.length>=40)break;while(ids.filter(i=>i===x.c.id).length<4&&ids.length<40)ids.push(x.c.id)}
+  while(ids.length<40)ids.push(pick(POOL).id);return ids.slice(0,40)}
+function cpuDeck(){if(G0LV==='strong')return strongDeck();const civs=shuffle(Object.keys(CIV)).slice(0,2);const av=POOL.filter(c=>civs.includes(c.civ)).map(c=>({c,max:3}));const r=autoBuild(av.length>=14?av:POOL.map(c=>({c,max:3})));let ids=deckIds(r.cards);while(ids.length<40)ids.push(pick(POOL).id);return ids}
 function log(t){G.log.unshift(t);if(G.log.length>60)G.log.pop();renderLog()}
 function renderLog(){const L=$('#log');L.hidden=false;L.innerHTML=G.log.map(x=>`<li>${esc(fmt(x))}</li>`).join('')}
 const pw=z=>z.c.power;
@@ -801,7 +813,7 @@ function destroy(z){for(const P of G.p){const i=P.bz.indexOf(z);if(i<0)continue;
   if(de==='mana1'&&P.deck.length){P.mana.push({c:P.deck.shift(),t:false});log(`${who(s)}のマナが1枚増えた`)}
   if(de==='shield1'&&P.deck.length){P.shields.push(P.deck.shift());log(`${who(s)}のシールドが1枚増えた`)}}}
 function leaveBz(P,z){P.bz.splice(P.bz.indexOf(z),1);(z.under||[]).forEach(u=>P.grave.push(u))}
-async function chooseTarget(s,list,title){if(!list.length)return null;if(isAI(s))return list.reduce((a,b)=>pw(b)>pw(a)?b:a);
+async function chooseTarget(s,list,title){if(!list.length)return null;if(isAI(s))return list.reduce((a,b)=>(G.lv==='strong'?threat(b)>threat(a):pw(b)>pw(a))?b:a);
   return await decide(s,title,'対象を選ぶ',list.map(z=>({l:`${z.c.name}（${z.c.power}）`,v:z})),null)}
 async function resolveEff(s,eff){
   const me=G.p[s],op=G.p[1-s];
@@ -848,13 +860,21 @@ async function shieldBroken(d,c){const P=G.p[d];
 async function battle(az,ap,dz){const dp=pw(dz);log(`バトル：「${az.c.name}」${ap} vs 「${dz.c.name}」${dp}`);
   const kd=ap>=dp||az.c.kw.slayer,ka=ap<=dp||dz.c.kw.slayer;if((az.c.kw.slayer&&ap<dp)||(dz.c.kw.slayer&&dp<ap))log('スレイヤー発動！');
   if(kd)destroy(dz);if(ka)destroy(az)}
-function cpuBlock(bl,z,ap,tgt){const D=G.p[CPU];const strong=bl.filter(b=>pw(b)>ap);if(strong.length)return strong[0];
+function cpuBlock(bl,z,ap,tgt,D=G.p[CPU]){
+  if(G.lv==='strong'){const surv=bl.filter(b=>pw(b)>ap&&!z.c.kw.slayer),trade=bl.filter(b=>pw(b)===ap||(b.c.kw.slayer));
+    if(surv.length)return surv.reduce((a,b)=>pw(b)<pw(a)?b:a);
+    const breaks=z.c.kw.tb?3:z.c.kw.wb?2:1;
+    if(tgt==='player'&&D.shields.length===0)return bl.reduce((a,b)=>threat(b)<threat(a)?b:a);
+    if(trade.length&&threat(z)>=Math.min(...trade.map(threat)))return trade.reduce((a,b)=>threat(b)<threat(a)?b:a);
+    if(tgt==='player'&&(D.shields.length<=breaks||D.shields.length<=2))return bl.reduce((a,b)=>threat(b)<threat(a)?b:a);
+    if(tgt!=='player'&&threat(tgt)>2*Math.min(...bl.map(threat)))return bl.reduce((a,b)=>threat(b)<threat(a)?b:a);
+    return null}const strong=bl.filter(b=>pw(b)>ap);if(strong.length)return strong[0];
   if(tgt==='player'&&(D.shields.length<=1||(z.c.kw.wb&&D.shields.length<=2)))return bl.reduce((a,b)=>pw(b)<pw(a)?b:a);return null}
 async function attack(s,z,tgt){const A=G.p[s],D=G.p[1-s];z.t=true;const ap=pw(z)+(z.c.kw.pa||0);
   log(`${who(s)}の「${z.c.name}」が${tgt==='player'?who(1-s):'「'+tgt.c.name+'」'}を攻撃！`);render();
   if(z.c.kw.ae){log(`「${z.c.name}」の攻撃する時の能力！`);await resolveEff(s,z.c.kw.ae);if(G.win!=null||!A.bz.includes(z))return;if(tgt!=='player'&&!D.bz.includes(tgt)){render();return}}
   const bl=z.c.kw.unb?[]:D.bz.filter(b=>!b.t&&b.c.kw.blocker&&b!==tgt);let blk=null;
-  if(bl.length){if(isAI(1-s))blk=cpuBlock(bl,z,ap,tgt);
+  if(bl.length){if(isAI(1-s))blk=cpuBlock(bl,z,ap,tgt,D);
     else blk=await decide(1-s,'ブロックする？',`「${z.c.name}」（パワー${ap}）が${tgt==='player'?who(1-s):'「'+tgt.c.name+'」'}を攻撃中`,[...bl.map(b=>({l:`「${b.c.name}」（${b.c.power}）でブロック`,v:b})),{l:'ブロックしない',v:null}],z.c)}
   if(blk){blk.t=true;log(`「${blk.c.name}」がブロック！`);await battle(z,ap,blk);render();return}
   if(tgt!=='player'){if(D.bz.includes(tgt))await battle(z,ap,tgt);render();return}
@@ -877,22 +897,66 @@ function cpuWant(c){const op=G.p[ME].bz,me=G.p[CPU].bz;
   if(c.eff==='destroyAny'||c.eff==='toMana')return op.length>0;
   if(c.eff==='destroyBlocker')return op.some(z=>z.c.kw.blocker);
   if(c.eff==='destroyAll')return op.length>=me.length+2;return true}
-async function cpuTurn(g){const P=G.p[CPU];await sleep(700);if(G!==g)return;
-  if(P.hand.length){const civs=new Set(P.mana.map(m=>m.c.civ));
-    const c=P.hand.reduce((a,b)=>{const sc=x=>(civs.has(x.civ)?0:4)+(x.cost>P.mana.length+3?3:0)-(x.cost<=P.mana.length+1?3:0)+x.cost*.1;return sc(b)>sc(a)?b:a});
-    P.hand.splice(P.hand.indexOf(c),1);P.mana.push({c,t:false});log(`${who(CPU)}は「${c.name}」をマナに置いた`);render();await sleep(600)}
-  for(let k=0;k<10&&G.win==null;k++){const o=P.hand.filter(c=>canPay(CPU,c)&&cpuWant(c)).sort((a,b)=>b.cost-a.cost);if(!o.length)break;await playCard(CPU,o[0]);await sleep(700);if(G!==g)return}
-  for(const z of [...P.bz]){if(G.win!=null)return;if(!P.bz.includes(z)||!canAttack(z))continue;
+function nCharge(P){if(!P.hand.length)return false;const civs=new Set(P.mana.map(m=>m.c.civ));
+  const c=P.hand.reduce((a,b)=>{const sc=x=>(civs.has(x.civ)?0:4)+(x.cost>P.mana.length+3?3:0)-(x.cost<=P.mana.length+1?3:0)+x.cost*.1;return sc(b)>sc(a)?b:a});
+  P.hand.splice(P.hand.indexOf(c),1);P.mana.push({c,t:false});log(`${who(CPU)}は「${c.name}」をマナに置いた`);render();return true}
+function sCharge(P){if(!P.hand.length)return false;const civs=new Set(P.mana.map(m=>m.c.civ)),m=P.mana.length;
+  if(m>=7&&P.hand.length<=2)return false;
+  const keep=c=>(c.cost<=m+1?3:0)+(c.cost<=m+2?1:0)+cardVal(c)*.3+(c.kw.trigger?.5:0);
+  const sc=c=>(civs.has(c.civ)?0:2.5)-keep(c)+(c.cost>m+3?2:0);
+  const c=P.hand.reduce((a,b)=>sc(b)>sc(a)?b:a);P.hand.splice(P.hand.indexOf(c),1);P.mana.push({c,t:false});log(`${who(CPU)}は「${c.name}」をマナに置いた`);render();return true}
+async function nPlay(g,P){for(let k=0;k<10&&G.win==null;k++){const o=P.hand.filter(c=>canPay(CPU,c)&&cpuWant(c)).sort((a,b)=>b.cost-a.cost);if(!o.length)break;await playCard(CPU,o[0]);await sleep(700);if(G!==g)return}}
+async function sPlay(g,P){const O=G.p[ME];for(let k=0;k<10&&G.win==null;k++){const un=P.mana.filter(x=>!x.t).length;
+    const o=P.hand.filter(c=>canPay(CPU,c)&&cpuWant(c));if(!o.length)break;
+    const rem=c=>/destroy|bounce|toMana|tap/.test(c.eff)&&O.bz.length?Math.max(0,...O.bz.map(threat)):0;
+    // prefer the play that leaves the least mana unused (look one card ahead)
+    const left=c=>{const r=un-c.cost;const nxt=P.hand.filter(x=>x!==c&&x.cost<=r&&cpuWant(x));return r-(nxt.length?Math.max(...nxt.map(x=>x.cost)):0)};
+    const best=o.reduce((a,b)=>{const v=x=>cardVal(x)+x.cost*.8+rem(x)-left(x)*.9;return v(b)>v(a)?b:a});
+    await playCard(CPU,best);await sleep(700);if(G!==g)return}}
+async function nAttack(g,P){for(const z of [...P.bz]){if(G.win!=null)return;if(!P.bz.includes(z)||!canAttack(z))continue;
     const ap=pw(z)+(z.c.kw.pa||0),op=G.p[ME];
     const tg=atkTargets(z,CPU).filter(t=>pw(t)<ap||z.c.kw.slayer);let tgt=tg.length?tg.reduce((a,b)=>pw(b)>pw(a)?b:a):null;
     if(!tgt){if(onlyCreatures(z))continue;const wall=z.c.kw.unb?[]:op.bz.filter(b=>!b.t&&b.c.kw.blocker&&pw(b)>=ap);if(wall.length&&op.shields.length&&Math.random()<.6)continue;tgt='player'}
-    await attack(CPU,z,tgt);await sleep(700);if(G!==g)return}
+    await attack(CPU,z,tgt);await sleep(700);if(G!==g)return}}
+async function sAttack(g,P){const O=G.p[ME];
+  const breaks=z=>z.c.kw.tb?3:z.c.kw.wb?2:1;
+  const blockers=()=>O.bz.filter(b=>!b.t&&b.c.kw.blocker);
+  const ready=()=>P.bz.filter(z=>canAttack(z)&&hasTarget(z,CPU));
+  const lethal=()=>{const bl=blockers().length;const A=ready().filter(z=>!onlyCreatures(z));
+    const unb=A.filter(z=>z.c.kw.unb),nb=A.filter(z=>!z.c.kw.unb).sort((a,b)=>breaks(a)-breaks(b));
+    const through=[...unb,...nb.slice(Math.min(bl,nb.length))];let sh=O.shields.length;
+    for(const z of through.sort((a,b)=>breaks(b)-breaks(a))){if(sh<=0)return true;sh-=breaks(z)}return false};
+  const oppA=O.bz.filter(z=>!z.c.kw.na),oppBreaks=oppA.reduce((a,z)=>a+breaks(z),0);
+  const myBl=P.bz.filter(z=>z.c.kw.blocker).length;
+  const holdBlockers=oppA.length>P.shields.length&&oppBreaks>=P.shields.length&&oppA.length-myBl<=P.shields.length;
+  const allIn=lethal();
+  const order=[...ready()].sort((a,b)=>cardVal(a.c)-cardVal(b.c));
+  for(const z of order){if(G.win!=null||G!==g)return;if(!P.bz.includes(z)||!canAttack(z)||!hasTarget(z,CPU))continue;
+    const ap=pw(z)+(z.c.kw.pa||0);
+    if(!allIn&&holdBlockers&&z.c.kw.blocker&&!z.c.kw.na)continue;
+    const tg=atkTargets(z,CPU).filter(t=>pw(t)<ap||(z.c.kw.slayer&&threat(t)>=threat(z)));
+    const bestT=tg.length?tg.reduce((a,b)=>threat(b)>threat(a)?b:a):null;
+    let tgt=null;
+    if(allIn&&!onlyCreatures(z))tgt='player';
+    else if(onlyCreatures(z))tgt=bestT;
+    else if(bestT)tgt=bestT;
+    else{const killers=z.c.kw.unb?[]:blockers().filter(b=>pw(b)>ap&&!z.c.kw.slayer);
+      if(!killers.length||O.shields.length===0||Math.random()<.4)tgt='player'}
+    if(!tgt)continue;
+    await attack(CPU,z,tgt);await sleep(700)}}
+async function cpuTurn(g){const P=G.p[CPU];await sleep(700);if(G!==g)return;
+  const ab=(typeof window!=='undefined'&&window.__ab&&window.__ab[G.lv])||(G.lv==='strong'?'sss':'nnn');
+  if(ab[0]==='s'?sCharge(P):nCharge(P))await sleep(600);if(G!==g)return;
+  await (ab[1]==='s'?sPlay(g,P):nPlay(g,P));if(G!==g||G.win!=null)return;
+  await (ab[2]==='s'?sAttack(g,P):nAttack(g,P));
 }
 function startGame(){
   const ids=myDeckIds();if(ids.length!==40){$('#deckNote').textContent='デッキが40枚ではない';return}
   leaveRoom();shownEnd=false;
   $('#modal').classList.remove('on');if(modalRes){const r=modalRes;modalRes=null;r(null)}
-  G={p:[mkP(ids),mkP(cpuDeck())],turn:0,side:0,charged:false,win:null,why:'',log:[],seq:0,names:['あなた','CPU']};busy=false;
+  G0LV=$('#cpuLv').value==='strong'?'strong':'normal';
+  G={p:[mkP(ids),mkP(cpuDeck())],turn:0,side:0,charged:false,win:null,why:'',log:[],seq:0,lv:G0LV,names:['あなた',G0LV==='strong'?'強いCPU':'CPU']};busy=false;
+  if(G.lv==='strong'){const P=G.p[CPU];for(let k=0;k<2&&P.deck.length;k++)P.mana.push({c:P.deck.shift(),t:false});if(P.deck.length)P.hand.push(P.deck.shift());log('強いCPUはマナ2枚・手札1枚多くスタート')}
   $('#intro').hidden=true;$('#board').hidden=false;
   const f=rnd(0,1);log(`${who(f)}の先攻でスタート`);startTurn(f,true);
 }
@@ -903,7 +967,7 @@ function chips(P){return P.mana.map(m=>`<div class="mchip ${m.t?'t':''}" style="
 function bzHTML(P,mine){return P.bz.map(z=>cardHTML(z.c,{cls:`mini ${z.t?'tapped':''} ${z.s&&!z.c.kw.sa&&!z.c.kw.mf&&mine?'sick':''} ${mine&&G.side===ME&&canAttack(z)&&hasTarget(z,ME)&&G.win==null?'ready':''}`,attr:`data-z="${z.c.iid}"`})).join('')}
 function render(){
   if(!G)return;const me=G.p[ME],op=G.p[OPPS()],myT=G.side===ME&&G.win==null;
-  const oname=MODE==='online'?esc(G.names?.[OPPS()]||'相手'):'相手（CPU）';
+  const oname=MODE==='online'?esc(G.names?.[OPPS()]||'相手'):(G.lv==='strong'?'相手（強いCPU）':'相手（CPU）');
   $('#oppMeta').innerHTML=`<span>${oname}</span><span>手札 <b>${op.hand.length}</b></span><span>山札 <b>${op.deck.length}</b></span><span>墓地 <b>${op.grave.length}</b></span><span style="display:flex;gap:3px;--w:22px">${op.hand.map(()=>'<div class="back">雀</div>').join('')}</span>`;
   $('#oppSh').innerHTML=op.shields.map(()=>'<div class="back">盾</div>').join('');$('#oppMana').innerHTML=chips(op);
   $('#oppBz').innerHTML=bzHTML(op,false);$('#myBz').innerHTML=bzHTML(me,true);
