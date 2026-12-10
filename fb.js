@@ -31,10 +31,23 @@ export async function connect() {
       b.set(doc(db, 'cards', id), row);
       await b.commit();
     },
-    async getImg(id) {
+    async getImg(id, v = 0) {
       const r = doc(db, 'imgs', id);
-      let s; try { s = await getDocFromCache(r); } catch { s = await getDoc(r); }
+      let s = null; try { s = await getDocFromCache(r); } catch {}
+      if (!s || !s.exists() || (Number(s.data().v) || 0) < v) s = await getDoc(r);
       return s.exists() ? s.data().d : null;
+    },
+    async setImg(id, dataURL, v) {
+      const b = writeBatch(db);
+      b.update(doc(db, 'imgs', id), { d: dataURL, v });
+      b.update(doc(db, 'cards', id), { imgV: v });
+      await b.commit();
+    },
+    async deleteCard(id) {
+      const b = writeBatch(db);
+      b.delete(doc(db, 'cards', id));
+      b.delete(doc(db, 'imgs', id));
+      await b.commit();
     },
     createRoom: (code, data) => setDoc(doc(db, 'rooms', code), data),
     async getRoom(code) { const s = await getDoc(doc(db, 'rooms', code)); return s.exists() ? s.data() : null; },
