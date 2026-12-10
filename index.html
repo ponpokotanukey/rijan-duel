@@ -276,7 +276,7 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
     <div><label class="flbl" for="cfStr">強さ（コストの重さ）：<b id="vStr"></b></label><input type="range" id="cfStr" min="1" max="5" value="2" class="rng"></div>
     <div><label class="flbl" for="cfCiv">文明</label><select id="cfCiv"><option value="auto">おまかせ（写真の色から決める）</option><option value="light">光</option><option value="water">水</option><option value="dark">闇</option><option value="fire">火</option><option value="nature">自然</option></select></div>
     <div><span class="flbl">得意技（いくつでも）</span><div class="seg" id="cfTags"></div></div>
-    <div><label class="flbl" for="cfName">カード名に入れる言葉（任意）</label><input type="text" id="cfName" maxlength="12" placeholder="例：部長、ツモ神"></div>
+    <div><label class="flbl" for="cfName">カード名（任意・空欄なら自動で付く）</label><input type="text" id="cfName" maxlength="20" placeholder="例：ツモ神ノブヒロ"></div>
     <div><label class="flbl" for="cfAuthor">作者名（ニックネーム）</label><input type="text" id="cfAuthor" maxlength="12" placeholder="例：のぶ"></div>
     <div><button class="red" id="cfGo">近いカードを探す</button></div>
     <div id="cStatus" aria-live="polite"></div>
@@ -599,10 +599,10 @@ $('#cfGo').onclick=async()=>{
   let img;try{img=await shrink(cFile)}catch{st.textContent='画像を読めなかった。JPEGかPNGで試してね';btn.disabled=false;return}
   let tpl;try{tpl=await loadTpl()}catch{st.textContent='カードデータを読み込めなかった';btn.disabled=false;return}
   const a=($('#cfAtk').value-1)/4,s=($('#cfStr').value-1)/4,civ=$('#cfCiv').value==='auto'?img.civ:$('#cfCiv').value;
-  const tags=[...document.querySelectorAll('#cfTags input:checked')].map(x=>x.value),hint=$('#cfName').value.trim().replace(/[<>]/g,'').slice(0,12);
+  const tags=[...document.querySelectorAll('#cfTags input:checked')].map(x=>x.value),hint=$('#cfName').value.trim().replace(/[<>]/g,'').slice(0,20);
   const res=nearest(tpl,a,s,civ,tags,img.hash);const url=URL.createObjectURL(img.blob);
   pending={img,hint,res};
-  $('#cResult').innerHTML=`<div class="note">写真の色 → <b>${CIV[img.civ].n}</b>${$('#cfCiv').value!=='auto'?'（指定：'+CIV[civ].n+'）':''}。近い順に3枚。</div>`+res.map((r,i)=>{const c={...r.c,img:'',name:(hint?hint+'・':'')+r.c.name};
+  $('#cResult').innerHTML=`<div class="note">写真の色 → <b>${CIV[img.civ].n}</b>${$('#cfCiv').value!=='auto'?'（指定：'+CIV[civ].n+'）':''}。近い順に3枚。</div>`+res.map((r,i)=>{const c={...r.c,img:'',name:hint||r.c.name};
     const h=cardHTML(c).replace('<div class="glyph">雀</div>',`<img src="${url}" alt="">`);
     return `<div class="cand">${h}<div class="match">No.${r.c.no} ・ 一致度 ${Math.round(100/(1+r.d))}%</div><button class="${i?'':'red'}" data-pick="${i}">これにする</button></div>`}).join('');
   st.textContent='';btn.disabled=false;
@@ -614,7 +614,7 @@ $('#cResult').addEventListener('click',async e=>{const b=e.target.closest('[data
   const {img,hint,res}=pending;const t=res[+b.dataset.pick].c;
   document.querySelectorAll('[data-pick]').forEach(x=>x.disabled=true);st.textContent='保存中…';
   const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const row={name:((hint?hint+'・':'')+t.name).slice(0,30),civ:t.civ,type:'creature',cost:t.cost,power:t.power,rarity:t.rarity,race:t.race,kw:{...t.kw},eff:t.eff,flavor:t.flavor,tpl:t.no,hasImg:true,creator:UID,creatorName:MYNAME,createdAt:Date.now()};
+  const row={name:(hint||t.name).slice(0,30),civ:t.civ,type:'creature',cost:t.cost,power:t.power,rarity:t.rarity,race:t.race,kw:{...t.kw},eff:t.eff,flavor:t.flavor,tpl:t.no,hasImg:true,creator:UID,creatorName:MYNAME,createdAt:Date.now()};
   try{await FB.addCard(id,row,img.small)}catch(e){st.textContent='保存に失敗した（通信か設定を確認）';document.querySelectorAll('[data-pick]').forEach(x=>x.disabled=false);return}
   IMGC[id]=Promise.resolve(img.small);
   CARDS[id]=norm(row,id);POOL=Object.values(CARDS);pending=null;
