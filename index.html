@@ -177,17 +177,23 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
 </style>
 <div class="setup">
   <label for="deckSel" class="note">使用デッキ</label><select id="deckSel"></select>
-  <button class="red" id="startBtn">対戦開始（vs CPU）</button>
+  <button class="red" id="startBtn">CPUと対戦</button>
+  <span class="sep" style="width:1px;height:28px;background:var(--line)"></span>
+  <button id="hostBtn">部屋を作る（対人）</button>
+  <input type="text" id="joinCode" inputmode="numeric" maxlength="4" placeholder="合言葉4桁" style="width:8em" aria-label="合言葉">
+  <button id="joinBtn">部屋に入る</button>
   <span class="note" id="deckNote"></span>
 </div>
+<div id="roomNote" hidden style="margin:-4px 0 12px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.25);display:flex;gap:12px;align-items:center;flex-wrap:wrap"></div>
 <div id="boardWrap">
   <div class="board empty-board" id="intro">
     <h2>卓につけ。シールドを割れ。</h2>
-    <p class="note">デッキを選んで「対戦開始」。カードがまだ無ければ練習デッキで遊べる。初めてなら<a href="#rules" style="color:var(--gold)">遊び方</a>を先に。</p>
+    <p class="note">デッキを選んで「CPUと対戦」。友だちと遊ぶなら一人が「部屋を作る」、もう一人が合言葉を入れて「部屋に入る」。カードがまだ無ければ練習デッキで遊べる。初めてなら<a href="#rules" style="color:var(--gold)">遊び方</a>を先に。</p>
     <div class="rules">
       <p><b>準備</b>：40枚デッキ。シールド5枚・手札5枚で開始。先攻1ターン目はドローなし。</p>
       <p><b>マナ</b>：毎ターン手札から1枚までマナゾーンへ。コスト分タップし、うち1枚はそのカードと同じ文明が必要。</p>
       <p><b>攻撃</b>：召喚したターンは攻撃不可（スピードアタッカーを除く）。プレイヤーかタップ中のクリーチャーを攻撃。</p>
+      <p><b>対人戦</b>：同じサイトを開いた2人で遊べる。部屋を作った人に出る4桁の合言葉を、相手が入力する。</p>
       <p><b>ブレイク</b>：シールドは手札へ。S・トリガーならタダで使える。シールド0でとどめを刺せば勝ち。山札が引けなくなったら負け。</p>
     </div>
   </div>
@@ -625,22 +631,99 @@ function renderAllCards(){
 }
 $('#allGrid').onclick=e=>{const c=e.target.closest('.card');if(c)showCard(CARDS[c.dataset.id])};
 
-/* ---------- battle engine ---------- */
-const H=0,CPU=1;let G=null,busy=false,IID=0;
-const who=s=>s===H?'あなた':'相手';
+/* ---------- battle engine (CPU / online) ---------- */
+const CPU=1;let G=null,busy=false,IID=0,MODE='cpu',ME=0,ROOM=null,roomOff=null,shownEnd=false,answered=null;
+const OPPS=()=>1-ME;
+const who=s=>`§${s}§`;
+const fmt=t=>String(t??'').replace(/§(\d)§/g,(m,d)=>+d===ME?'あなた':(MODE==='online'?(G?.names?.[+d]||'相手'):'相手'));
+const isAI=s=>MODE==='cpu'&&s!==ME;
+const isRemote=s=>MODE==='online'&&s!==ME;
 const inst=d=>({...d,kw:{...d.kw},iid:++IID});
-function mkP(ids){const deck=shuffle(ids.map(id=>inst(CARDS[id])));const shields=deck.splice(0,5),hand=deck.splice(0,5);return{deck,hand,shields,mana:[],bz:[],grave:[]}}
+function mkP(ids){const deck=shuffle(ids.filter(id=>CARDS[id]).map(id=>inst(CARDS[id])));const shields=deck.splice(0,5),hand=deck.splice(0,5);return{deck,hand,shields,mana:[],bz:[],grave:[]}}
 function cpuDeck(){const civs=shuffle(Object.keys(CIV)).slice(0,2);const av=POOL.filter(c=>civs.includes(c.civ)).map(c=>({c,max:3}));const r=autoBuild(av.length>=14?av:POOL.map(c=>({c,max:3})));let ids=deckIds(r.cards);while(ids.length<40)ids.push(pick(POOL).id);return ids}
-function log(t){G.log.unshift(t);if(G.log.length>60)G.log.pop();const L=$('#log');L.hidden=false;L.innerHTML=G.log.map(x=>`<li>${esc(x)}</li>`).join('')}
+function log(t){G.log.unshift(t);if(G.log.length>60)G.log.pop();renderLog()}
+function renderLog(){const L=$('#log');L.hidden=false;L.innerHTML=G.log.map(x=>`<li>${esc(fmt(x))}</li>`).join('')}
 const pw=z=>z.c.power;
 function canPay(s,c){const un=G.p[s].mana.filter(m=>!m.t);return un.length>=c.cost&&un.some(m=>m.c.civ===c.civ)}
 function pay(s,c){const un=G.p[s].mana.filter(m=>!m.t);const f=un.find(m=>m.c.civ===c.civ);f.t=true;let k=c.cost-1;for(const m of un){if(k<=0)break;if(!m.t){m.t=true;k--}}}
 function canAttack(z){return !z.t&&(!z.s||z.c.kw.sa)}
-function end(w,why){if(G.win!=null)return;G.win=w;log(`${why}：${w===H?'あなたの勝ち！':'相手の勝ち…'}`);render();
-  setTimeout(()=>ask(w===H?'勝利！':'敗北…',why,[{l:'もう一度',v:1,red:1},{l:'閉じる',v:0}]).then(v=>{if(v)startGame()}),400)}
+const hasTarget=(z,s)=>!z.c.kw.na||G.p[1-s].bz.some(t=>t.t);
+
+/* --- online sync --- */
+let pushChain=Promise.resolve(),syncT=null;const waiters=new Map();let reqSeq=0;
+function pushState(extra={}){if(MODE!=='online'||!G)return pushChain;G.seq=(G.seq||0)+1;const body={state:JSON.stringify(G),...extra};
+  pushChain=pushChain.then(()=>FB.updateRoom(ROOM,body)).catch(()=>{$('#hint').textContent='通信エラー：同期できなかった'});return pushChain}
+function scheduleSync(){if(MODE!=='online'||!G||G.side!==ME)return;clearTimeout(syncT);syncT=setTimeout(()=>pushState(),150)}
+async function remoteAsk(s,title,sub,labels,card){
+  const id=Date.now().toString(36)+'-'+(++reqSeq);clearTimeout(syncT);
+  await pushState({req:{id,for:s,title,sub,labels,card:card?JSON.stringify(card):null}});
+  $('#hint').textContent='相手の選択を待っている…';
+  return await new Promise(res=>{const to=setTimeout(()=>{waiters.delete(id);res(labels.length-1)},60000);waiters.set(id,i=>{clearTimeout(to);res(Math.max(0,Math.min(labels.length-1,Number(i)||0)))})});
+}
+async function decide(s,title,sub,opts,card){
+  if(isRemote(s)){const i=await remoteAsk(s,title,sub,opts.map(o=>o.l),card);return opts[i].v}
+  return await ask(fmt(title),fmt(sub),opts.map(o=>({...o,l:fmt(o.l)})),card?cardPrev(card):'');
+}
+function sanCard(c){const n=norm({...c,hasImg:!!c?.img},String(c?.id||'x').replace(/[^\w-]/g,'').slice(0,40)||'x');n.iid=Number(c?.iid)||0;n.glyph=String(c?.glyph||'').slice(0,2);return n}
+function sanState(st){
+  const P=st.p.map(p=>({deck:(p.deck||[]).map(sanCard),hand:(p.hand||[]).map(sanCard),shields:(p.shields||[]).map(sanCard),grave:(p.grave||[]).map(sanCard),
+    mana:(p.mana||[]).map(m=>({c:sanCard(m.c),t:!!m.t})),bz:(p.bz||[]).map(z=>({c:sanCard(z.c),t:!!z.t,s:!!z.s}))}));
+  return{p:P,turn:Number(st.turn)||0,side:st.side===1?1:0,charged:!!st.charged,win:st.win===0||st.win===1?st.win:null,why:String(st.why||''),
+    log:(st.log||[]).slice(0,60).map(String),seq:Number(st.seq)||0,names:(st.names||[]).slice(0,2).map(x=>String(x||'').slice(0,12))};
+}
+function onRoom(d){
+  if(!d||MODE!=='online')return;
+  if(ME===0&&!G&&d.status==='ready'&&d.p1){hostStart(d);return}
+  if(d.res&&waiters.has(d.res.id)){const f=waiters.get(d.res.id);waiters.delete(d.res.id);f(d.res.i)}
+  if(d.state){let st;try{st=sanState(JSON.parse(d.state))}catch{st=null}
+    if(st&&(!G||st.seq>(G.seq||0))){G=st;IID=Math.max(IID,...G.p.flatMap(p=>[...p.deck,...p.hand,...p.shields,...p.grave,...p.mana.map(m=>m.c),...p.bz.map(z=>z.c)].map(c=>c.iid)),0);
+      $('#roomNote').hidden=true;$('#intro').hidden=true;$('#board').hidden=false;render();if(G.win!=null)showEnd()}}
+  if(d.req&&d.req.for===ME&&answered!==d.req.id&&G&&G.win==null){answered=d.req.id;const q=d.req;
+    let card=null;try{card=q.card?sanCard(JSON.parse(q.card)):null}catch{}
+    const labels=Array.isArray(q.labels)?q.labels.slice(0,20).map(String):['OK'];
+    ask(fmt(q.title),fmt(q.sub),labels.map((l,i)=>({l:fmt(l),v:i,red:i===0})),card?cardPrev(card):'').then(i=>FB.updateRoom(ROOM,{res:{id:q.id,i:i??labels.length-1}}).catch(()=>{}))}
+}
+function leaveRoom(){if(roomOff){roomOff();roomOff=null}ROOM=null;MODE='cpu';ME=0;waiters.forEach(f=>f(0));waiters.clear();$('#roomNote').hidden=true}
+function myDeckIds(){const v=$('#deckSel').value;const d=PROF.decks.find(x=>x.id===v);return d?deckIds(d.cards):deckIds(PRACTICE)}
+async function hostRoom(){
+  if(!FB||!UID){$('#deckNote').textContent='サーバーに接続できていない';return}
+  const ids=myDeckIds();if(ids.length!==40){$('#deckNote').textContent='デッキが40枚ではない';return}
+  leaveRoom();G=null;
+  for(let i=0;i<6;i++){const code=String(rnd(1000,9999));
+    try{await FB.createRoom(code,{p0:UID,p1:null,deck0:ids,name0:MYNAME||'名無し',status:'wait',createdAt:Date.now(),state:null,req:null,res:null});
+      ROOM=code;MODE='online';ME=0;shownEnd=false;answered=null;
+      const n=$('#roomNote');n.hidden=false;n.innerHTML=`合言葉 <b style="font:28px 'Dela Gothic One';color:var(--gold);letter-spacing:.1em">${code}</b> を相手に伝えて待っている… <button class="ghost" id="cancelRoom" style="min-height:36px">やめる</button>`;
+      $('#cancelRoom').onclick=()=>{FB.deleteRoom(code).catch(()=>{});leaveRoom()};
+      roomOff=FB.watchRoom(code,onRoom,()=>{$('#roomNote').textContent='部屋との接続が切れた'});return}
+    catch(e){}}
+  $('#deckNote').textContent='部屋を作れなかった。もう一度試して';
+}
+async function joinRoom(){
+  const code=$('#joinCode').value.trim();if(!/^\d{4}$/.test(code)){$('#deckNote').textContent='合言葉は4桁の数字';return}
+  if(!FB||!UID){$('#deckNote').textContent='サーバーに接続できていない';return}
+  const ids=myDeckIds();if(ids.length!==40){$('#deckNote').textContent='デッキが40枚ではない';return}
+  let d;try{d=await FB.getRoom(code)}catch{d=null}
+  if(!d||d.status!=='wait'||d.p1){$('#deckNote').textContent='その部屋は見つからないか、もう始まっている';return}
+  if(d.p0===UID){$('#deckNote').textContent='自分の部屋には入れない（別の端末か別の人で）';return}
+  leaveRoom();G=null;MODE='online';ME=1;ROOM=code;shownEnd=false;answered=null;
+  try{await FB.updateRoom(code,{p1:UID,deck1:ids,name1:MYNAME||'名無し',status:'ready'})}catch{$('#deckNote').textContent='入室に失敗した';leaveRoom();return}
+  const n=$('#roomNote');n.hidden=false;n.textContent='入室した。相手の準備を待っている…';
+  roomOff=FB.watchRoom(code,onRoom,()=>{$('#roomNote').textContent='部屋との接続が切れた'});
+}
+function hostStart(d){
+  const d0=(d.deck0||[]).map(String),d1=(d.deck1||[]).map(String);
+  G={p:[mkP(d0),mkP(d1)],turn:0,side:0,charged:false,win:null,why:'',log:[],seq:0,names:[String(d.name0||'名無し').slice(0,12),String(d.name1||'名無し').slice(0,12)]};busy=false;
+  $('#roomNote').hidden=true;$('#intro').hidden=true;$('#board').hidden=false;
+  const f=rnd(0,1);log(`${who(f)}の先攻でスタート`);startTurn(f,true);
+}
+$('#hostBtn').onclick=()=>hostRoom();$('#joinBtn').onclick=()=>joinRoom();
+
+function end(w,why){if(G.win!=null)return;G.win=w;G.why=why;log(`${why}：${who(w)}の勝ち`);render();if(MODE==='online'){clearTimeout(syncT);pushState()}showEnd()}
+function showEnd(){if(shownEnd)return;shownEnd=true;const w=G.win,why=fmt(G.why);
+  setTimeout(()=>ask(w===ME?'勝利！':'敗北…',why,MODE==='cpu'?[{l:'もう一度',v:1,red:1},{l:'閉じる',v:0}]:[{l:'閉じる',v:0}]).then(v=>{if(MODE==='online')leaveRoom();if(v)startGame()}),400)}
 function destroy(z){for(const P of G.p){const i=P.bz.indexOf(z);if(i>=0){P.bz.splice(i,1);P.grave.push(z.c);log(`「${z.c.name}」は破壊された`)}}}
-async function chooseTarget(s,list,title){if(!list.length)return null;if(s===CPU)return list.reduce((a,b)=>pw(b)>pw(a)?b:a);
-  return await ask(title,'対象を選ぶ',list.map(z=>({l:`${z.c.name}（${z.c.power}）`,v:z})))}
+async function chooseTarget(s,list,title){if(!list.length)return null;if(isAI(s))return list.reduce((a,b)=>pw(b)>pw(a)?b:a);
+  return await decide(s,title,'対象を選ぶ',list.map(z=>({l:`${z.c.name}（${z.c.power}）`,v:z})),null)}
 async function resolveEff(s,eff){
   const me=G.p[s],op=G.p[1-s];
   switch(eff){
@@ -659,7 +742,7 @@ async function putCreature(s,c){G.p[s].bz.push({c,t:false,s:true});log(`${who(s)
 async function playCard(s,c){const P=G.p[s];P.hand.splice(P.hand.indexOf(c),1);pay(s,c);
   if(c.type==='creature')await putCreature(s,c);else{log(`${who(s)}は呪文「${c.name}」を唱えた`);render();await resolveEff(s,c.eff);P.grave.push(c)}render()}
 async function shieldBroken(d,c){const P=G.p[d];
-  if(c.kw.trigger){let use=true;if(d===H)use=await ask('S・トリガー！',`「${c.name}」をタダで使う？`,[{l:'使う',v:true,red:1},{l:'手札に加える',v:false}],cardPrev(c));
+  if(c.kw.trigger){let use=true;if(!isAI(d))use=await decide(d,'S・トリガー！',`「${c.name}」をタダで使う？`,[{l:'使う',v:true,red:1},{l:'手札に加える',v:false}],c);
     if(use){log(`S・トリガー「${c.name}」発動！`);if(c.type==='creature')await putCreature(d,c);else{await resolveEff(d,c.eff);P.grave.push(c)}return}}
   P.hand.push(c);
 }
@@ -667,9 +750,10 @@ async function battle(az,ap,dz){const dp=pw(dz);log(`バトル：「${az.c.name}
 function cpuBlock(bl,z,ap,tgt){const D=G.p[CPU];const strong=bl.filter(b=>pw(b)>ap);if(strong.length)return strong[0];
   if(tgt==='player'&&(D.shields.length<=1||(z.c.kw.wb&&D.shields.length<=2)))return bl.reduce((a,b)=>pw(b)<pw(a)?b:a);return null}
 async function attack(s,z,tgt){const A=G.p[s],D=G.p[1-s];z.t=true;const ap=pw(z)+(z.c.kw.pa||0);
-  log(`${who(s)}の「${z.c.name}」が${tgt==='player'?'プレイヤー':'「'+tgt.c.name+'」'}を攻撃！`);render();
+  log(`${who(s)}の「${z.c.name}」が${tgt==='player'?who(1-s):'「'+tgt.c.name+'」'}を攻撃！`);render();
   const bl=D.bz.filter(b=>!b.t&&b.c.kw.blocker&&b!==tgt);let blk=null;
-  if(bl.length){if(s===CPU)blk=await ask('ブロックする？',`「${z.c.name}」（パワー${ap}）が${tgt==='player'?'あなた':'「'+tgt.c.name+'」'}を攻撃中`,[...bl.map(b=>({l:`「${b.c.name}」（${b.c.power}）でブロック`,v:b})),{l:'ブロックしない',v:null}],cardPrev(z.c));else blk=cpuBlock(bl,z,ap,tgt)}
+  if(bl.length){if(isAI(1-s))blk=cpuBlock(bl,z,ap,tgt);
+    else blk=await decide(1-s,'ブロックする？',`「${z.c.name}」（パワー${ap}）が${tgt==='player'?who(1-s):'「'+tgt.c.name+'」'}を攻撃中`,[...bl.map(b=>({l:`「${b.c.name}」（${b.c.power}）でブロック`,v:b})),{l:'ブロックしない',v:null}],z.c)}
   if(blk){blk.t=true;log(`「${blk.c.name}」がブロック！`);await battle(z,ap,blk);render();return}
   if(tgt!=='player'){if(D.bz.includes(tgt))await battle(z,ap,tgt);render();return}
   if(!D.shields.length)return end(s,'ダイレクトアタック');
@@ -681,9 +765,10 @@ async function startTurn(s,first){
   P.mana.forEach(m=>m.t=false);P.bz.forEach(z=>{z.t=false;z.s=false});
   if(!first){if(!P.deck.length)return end(1-s,`${who(s)}の山札切れ`);P.hand.push(P.deck.shift())}
   render();
-  if(s===CPU){const g=G;busy=true;await cpuTurn(g);if(G!==g)return;busy=false;if(G.win==null&&G.side===CPU)startTurn(H)}
+  if(MODE==='online'){clearTimeout(syncT);await pushState();return}
+  if(isAI(s)){const g=G;busy=true;await cpuTurn(g);if(G!==g)return;busy=false;if(G.win==null&&G.side===CPU)startTurn(ME)}
 }
-function cpuWant(c){const op=G.p[H].bz,me=G.p[CPU].bz;
+function cpuWant(c){const op=G.p[ME].bz,me=G.p[CPU].bz;
   if(c.type==='creature')return true;
   if(c.eff==='destroy3'||c.eff==='destroy5')return op.some(z=>pw(z)<=(c.eff==='destroy3'?3000:5000));
   if(c.eff==='bounce'||c.eff==='tap'||c.eff==='tapAll')return op.length>0;
@@ -691,66 +776,67 @@ function cpuWant(c){const op=G.p[H].bz,me=G.p[CPU].bz;
 async function cpuTurn(g){const P=G.p[CPU];await sleep(700);if(G!==g)return;
   if(P.hand.length){const civs=new Set(P.mana.map(m=>m.c.civ));
     const c=P.hand.reduce((a,b)=>{const sc=x=>(civs.has(x.civ)?0:4)+(x.cost>P.mana.length+3?3:0)-(x.cost<=P.mana.length+1?3:0)+x.cost*.1;return sc(b)>sc(a)?b:a});
-    P.hand.splice(P.hand.indexOf(c),1);P.mana.push({c,t:false});log(`相手は「${c.name}」をマナに置いた`);render();await sleep(600)}
-  for(let g=0;g<10&&G.win==null;g++){const o=P.hand.filter(c=>canPay(CPU,c)&&cpuWant(c)).sort((a,b)=>b.cost-a.cost);if(!o.length)break;await playCard(CPU,o[0]);await sleep(700);if(G!==g)return}
+    P.hand.splice(P.hand.indexOf(c),1);P.mana.push({c,t:false});log(`${who(CPU)}は「${c.name}」をマナに置いた`);render();await sleep(600)}
+  for(let k=0;k<10&&G.win==null;k++){const o=P.hand.filter(c=>canPay(CPU,c)&&cpuWant(c)).sort((a,b)=>b.cost-a.cost);if(!o.length)break;await playCard(CPU,o[0]);await sleep(700);if(G!==g)return}
   for(const z of [...P.bz]){if(G.win!=null)return;if(!P.bz.includes(z)||!canAttack(z))continue;
-    const ap=pw(z)+(z.c.kw.pa||0),op=G.p[H];
+    const ap=pw(z)+(z.c.kw.pa||0),op=G.p[ME];
     const tg=op.bz.filter(t=>t.t&&pw(t)<ap);let tgt=tg.length?tg.reduce((a,b)=>pw(b)>pw(a)?b:a):null;
     if(!tgt){if(z.c.kw.na)continue;const wall=op.bz.filter(b=>!b.t&&b.c.kw.blocker&&pw(b)>=ap);if(wall.length&&op.shields.length&&Math.random()<.6)continue;tgt='player'}
     await attack(CPU,z,tgt);await sleep(700);if(G!==g)return}
 }
 function startGame(){
-  const v=$('#deckSel').value;const d=PROF.decks.find(x=>x.id===v);
-  const ids=d?deckIds(d.cards):deckIds(PRACTICE);if(ids.length!==40){$('#deckNote').textContent='デッキが40枚ではない';return}
+  const ids=myDeckIds();if(ids.length!==40){$('#deckNote').textContent='デッキが40枚ではない';return}
+  leaveRoom();shownEnd=false;
   $('#modal').classList.remove('on');if(modalRes){const r=modalRes;modalRes=null;r(null)}
-  G={p:[mkP(ids),mkP(cpuDeck())],turn:0,side:0,charged:false,win:null,log:[]};busy=false;
+  G={p:[mkP(ids),mkP(cpuDeck())],turn:0,side:0,charged:false,win:null,why:'',log:[],seq:0,names:['あなた','CPU']};busy=false;
   $('#intro').hidden=true;$('#board').hidden=false;
   const f=rnd(0,1);log(`${who(f)}の先攻でスタート`);startTurn(f,true);
 }
 $('#startBtn').onclick=async()=>{if(G&&G.win==null&&!await ask('対戦中のゲームを終了して新しく始める？','',[{l:'始める',v:1,red:1},{l:'やめる',v:0}]))return;startGame()};
-$('#endBtn').onclick=()=>{if(G&&G.win==null&&G.side===H&&!busy)startTurn(CPU)};
-$('#quitBtn').onclick=async()=>{if(G&&G.win==null&&await ask('投了する？','',[{l:'投了',v:1,red:1},{l:'続ける',v:0}]))end(CPU,'投了')};
+$('#endBtn').onclick=()=>{if(G&&G.win==null&&G.side===ME&&!busy)startTurn(OPPS())};
+$('#quitBtn').onclick=async()=>{if(G&&G.win==null&&await ask('投了する？','',[{l:'投了',v:1,red:1},{l:'続ける',v:0}]))end(OPPS(),`${who(ME)}の投了`)};
 function chips(P){return P.mana.map(m=>`<div class="mchip ${m.t?'t':''}" style="--cv:${CIV[m.c.civ].c}" title="${esc(m.c.name)}">${CIV[m.c.civ].n[0]}</div>`).join('')}
-function bzHTML(P,mine){return P.bz.map(z=>cardHTML(z.c,{cls:`mini ${z.t?'tapped':''} ${z.s&&!z.c.kw.sa&&mine?'sick':''} ${mine&&G.side===H&&canAttack(z)&&G.win==null?'ready':''}`,attr:`data-z="${z.c.iid}"`})).join('')}
+function bzHTML(P,mine){return P.bz.map(z=>cardHTML(z.c,{cls:`mini ${z.t?'tapped':''} ${z.s&&!z.c.kw.sa&&mine?'sick':''} ${mine&&G.side===ME&&canAttack(z)&&hasTarget(z,ME)&&G.win==null?'ready':''}`,attr:`data-z="${z.c.iid}"`})).join('')}
 function render(){
-  if(!G)return;const me=G.p[H],op=G.p[CPU],myT=G.side===H&&G.win==null;
-  $('#oppMeta').innerHTML=`<span>相手</span><span>手札 <b>${op.hand.length}</b></span><span>山札 <b>${op.deck.length}</b></span><span>墓地 <b>${op.grave.length}</b></span><span style="display:flex;gap:3px;--w:22px">${op.hand.map(()=>'<div class="back">雀</div>').join('')}</span>`;
+  if(!G)return;const me=G.p[ME],op=G.p[OPPS()],myT=G.side===ME&&G.win==null;
+  const oname=MODE==='online'?esc(G.names?.[OPPS()]||'相手'):'相手（CPU）';
+  $('#oppMeta').innerHTML=`<span>${oname}</span><span>手札 <b>${op.hand.length}</b></span><span>山札 <b>${op.deck.length}</b></span><span>墓地 <b>${op.grave.length}</b></span><span style="display:flex;gap:3px;--w:22px">${op.hand.map(()=>'<div class="back">雀</div>').join('')}</span>`;
   $('#oppSh').innerHTML=op.shields.map(()=>'<div class="back">盾</div>').join('');$('#oppMana').innerHTML=chips(op);
   $('#oppBz').innerHTML=bzHTML(op,false);$('#myBz').innerHTML=bzHTML(me,true);
   $('#mySh').innerHTML=me.shields.map(()=>'<div class="back">盾</div>').join('');$('#myMana').innerHTML=chips(me);
   const un=me.mana.filter(m=>!m.t).length;
   $('#myMeta').innerHTML=`<span>あなた</span><span>山札 <b>${me.deck.length}</b></span><span>墓地 <b>${me.grave.length}</b></span><span>使えるマナ <b>${un}</b>/${me.mana.length}</span>`;
-  $('#myHand').innerHTML=me.hand.map(c=>cardHTML(c,{cls:myT&&(!G.charged||canPay(H,c))?'':'off',attr:`data-h="${c.iid}"`})).join('');
-  $('#turnLbl').textContent=G.win!=null?(G.win===H?'勝利！':'敗北'):myT?`あなたのターン（${Math.ceil(G.turn/2)}）`:'相手のターン…';$('#turnLbl').classList.toggle('me',myT);
+  $('#myHand').innerHTML=me.hand.map(c=>cardHTML(c,{cls:myT&&(!G.charged||canPay(ME,c))?'':'off',attr:`data-h="${c.iid}"`})).join('');
+  $('#turnLbl').textContent=G.win!=null?(G.win===ME?'勝利！':'敗北'):myT?`あなたのターン（${Math.ceil(G.turn/2)}）`:`${MODE==='online'?(G.names?.[OPPS()]||'相手'):'相手'}のターン…`;$('#turnLbl').classList.toggle('me',myT);
   $('#endBtn').disabled=!myT||busy;
   let step=-1,hint='';
-  if(myT&&!busy){const playable=me.hand.some(c=>canPay(H,c)),atk=me.bz.some(canAttack);
+  if(myT&&!busy){const playable=me.hand.some(c=>canPay(ME,c)),atk=me.bz.some(z=>canAttack(z)&&hasTarget(z,ME));
     if(!G.charged&&me.hand.length){step=1;hint='手札をクリックして「マナゾーンに置く」（1ターンに1枚）'}
     else if(playable){step=2;hint='明るく表示された手札をクリックして召喚・呪文'}
     else if(atk){step=3;hint='金色に光るクリーチャーをクリックして攻撃'}
     else{step=4;hint='やることは終わり。「ターン終了」を押そう'}}
-  else if(G.win==null)hint='相手のターン。攻撃されたらブロックするか聞かれる';
+  else if(G.win==null)hint=myT?'処理中…':'相手のターン。攻撃されたらブロックするか聞かれる';
   [...$('#steps').children].forEach((li,i)=>{li.classList.toggle('on',i===step);li.classList.toggle('done',step>=0&&i<step)});
-  $('#hint').textContent=hint;
+  $('#hint').textContent=hint;renderLog();scheduleSync();
 }
-$('#myHand').onclick=async e=>{const el=e.target.closest('.card');if(!el||!G)return;const me=G.p[H];const c=me.hand.find(x=>x.iid==el.dataset.h);if(!c)return;
-  const myT=G.side===H&&G.win==null&&!busy;const opts=[];
+$('#myHand').onclick=async e=>{const el=e.target.closest('.card');if(!el||!G)return;const me=G.p[ME];const c=me.hand.find(x=>x.iid==el.dataset.h);if(!c)return;
+  const myT=G.side===ME&&G.win==null&&!busy;const opts=[];
   if(myT&&!G.charged)opts.push({l:'マナゾーンに置く',v:'mana'});
-  if(myT&&canPay(H,c))opts.push({l:c.type==='creature'?`召喚する（コスト${c.cost}）`:`唱える（コスト${c.cost}）`,v:'play',red:1});
+  if(myT&&canPay(ME,c))opts.push({l:c.type==='creature'?`召喚する（コスト${c.cost}）`:`唱える（コスト${c.cost}）`,v:'play',red:1});
   opts.push({l:'閉じる',v:null});
-  const sub=myT&&!canPay(H,c)?`マナ不足：${CIV[c.civ].n}を含む${c.cost}マナが必要`:'';
-  const v=await ask(c.name,sub,opts,cardPrev(c));if(!v||G.side!==H||busy)return;
-  if(v==='mana'){me.hand.splice(me.hand.indexOf(c),1);me.mana.push({c,t:false});G.charged=true;log(`あなたは「${c.name}」をマナに置いた`);render()}
-  else{busy=true;render();await playCard(H,c);busy=false;render()}
+  const sub=myT&&!canPay(ME,c)?`マナ不足：${CIV[c.civ].n}を含む${c.cost}マナが必要`:'';
+  const v=await ask(c.name,sub,opts,cardPrev(c));if(!v||G.side!==ME||busy||!me.hand.includes(c))return;
+  if(v==='mana'){me.hand.splice(me.hand.indexOf(c),1);me.mana.push({c,t:false});G.charged=true;log(`${who(ME)}は「${c.name}」をマナに置いた`);render()}
+  else{busy=true;render();await playCard(ME,c);busy=false;render()}
 };
-$('#myBz').onclick=async e=>{const el=e.target.closest('.card');if(!el||!G)return;const me=G.p[H],op=G.p[CPU];const z=me.bz.find(x=>x.c.iid==el.dataset.z);if(!z)return;
-  const ok=G.side===H&&G.win==null&&!busy&&canAttack(z);const opts=[];
+$('#myBz').onclick=async e=>{const el=e.target.closest('.card');if(!el||!G)return;const me=G.p[ME],op=G.p[OPPS()];const z=me.bz.find(x=>x.c.iid==el.dataset.z);if(!z)return;
+  const ok=G.side===ME&&G.win==null&&!busy&&canAttack(z);const opts=[];
   if(ok){if(!z.c.kw.na)opts.push({l:op.shields.length?`プレイヤーを攻撃（シールド残り${op.shields.length}）`:'とどめを刺す！',v:'player',red:1});
     op.bz.filter(t=>t.t).forEach(t=>opts.push({l:`「${t.c.name}」（${t.c.power}）を攻撃`,v:t}))}
   opts.push({l:'閉じる',v:null});
   const sub=!ok?(z.s&&!z.c.kw.sa?'召喚酔い：次のターンから攻撃できる':z.t?'タップ中':''):(opts.length===1?'攻撃できる相手がいない（タップ中のクリーチャーのみ攻撃可）':'');
-  const v=await ask(z.c.name,sub,opts,cardPrev(z.c));if(!v||busy)return;busy=true;render();await attack(H,z,v);busy=false;render()};
-$('#oppBz').onclick=e=>{const el=e.target.closest('.card');if(!el||!G)return;const z=G.p[CPU].bz.find(x=>x.c.iid==el.dataset.z);if(z)showCard(z.c)};
+  const v=await ask(z.c.name,sub,opts,cardPrev(z.c));if(!v||busy||G.side!==ME||!me.bz.includes(z))return;busy=true;render();await attack(ME,z,v);busy=false;render()};
+$('#oppBz').onclick=e=>{const el=e.target.closest('.card');if(!el||!G)return;const z=G.p[OPPS()].bz.find(x=>x.c.iid==el.dataset.z);if(z)showCard(z.c)};
 
 route();
 }

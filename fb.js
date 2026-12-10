@@ -1,7 +1,7 @@
 // Firebase との接続をまとめたファイル（ふつうは編集不要）
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, linkWithPopup, signInWithPopup } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, query, limit, onSnapshot, setDoc, getDoc, getDocFromCache, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, query, limit, onSnapshot, setDoc, getDoc, getDocFromCache, writeBatch, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 
 export async function connect() {
@@ -36,6 +36,11 @@ export async function connect() {
       let s; try { s = await getDocFromCache(r); } catch { s = await getDoc(r); }
       return s.exists() ? s.data().d : null;
     },
+    createRoom: (code, data) => setDoc(doc(db, 'rooms', code), data),
+    async getRoom(code) { const s = await getDoc(doc(db, 'rooms', code)); return s.exists() ? s.data() : null; },
+    updateRoom: (code, data) => updateDoc(doc(db, 'rooms', code), data),
+    deleteRoom: code => deleteDoc(doc(db, 'rooms', code)),
+    watchRoom: (code, next, err) => onSnapshot(doc(db, 'rooms', code), s => next(s.exists() ? s.data() : null), err),
     async googleLink() {
       const p = new GoogleAuthProvider();
       try { await linkWithPopup(auth.currentUser, p); return 'linked'; }
