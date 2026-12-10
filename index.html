@@ -257,6 +257,12 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
 .seg input:checked+span{background:var(--ivory);color:#1a1a1a;border-color:var(--ivory)}
 .seg input:focus-visible+span{outline:3px solid var(--gold)}
 .flbl{font-size:14px;color:var(--mut);margin-bottom:6px;display:block}
+#crop{position:relative;width:100%;aspect-ratio:1.4;overflow:hidden;border-radius:10px;background:#111;cursor:grab;touch-action:none;outline:3px solid var(--gold)}
+#crop:active{cursor:grabbing}
+#cropImg{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;pointer-events:none}
+.cropw{max-width:420px}
+.croprow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;max-width:420px}.croprow .rng{flex:1 1 140px}
+.btnlike{display:inline-flex;align-items:center;min-height:36px;padding:4px 14px;border-radius:10px;border:1.5px solid var(--line);font-weight:700;cursor:pointer}
 #cResult{display:grid;gap:14px;position:sticky;top:12px}
 #cResult .card{--w:100%;max-width:260px;margin:auto}
 .cand{display:grid;gap:8px;justify-items:center;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:rgba(0,0,0,.18)}
@@ -272,6 +278,12 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
   <div class="form">
     <h2>写真が、カードになる。</h2>
     <div class="drop" id="drop"><input type="file" id="cfFile" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="写真を選ぶ"><div id="dropIn"><b>写真をえらぶ／ドロップ</b><br><span class="note">JPEG・PNG・WebP</span></div></div>
+    <div id="cropBox" hidden>
+      <span class="flbl">カードに使う範囲（ドラッグで位置、スライダーで大きさ）</span>
+      <div class="cropw"><div id="crop"><img id="cropImg" alt="切り抜き位置の調整" draggable="false"></div></div>
+      <div class="croprow"><span class="note">小</span><input type="range" id="cfZoom" min="100" max="400" value="100" class="rng" aria-label="写真の大きさ"><span class="note">大</span>
+      <button class="ghost" id="cropReset" type="button" style="min-height:36px">中央に戻す</button><label class="ghost btnlike" for="cfFile2">写真を変える</label><input type="file" id="cfFile2" accept="image/jpeg,image/png,image/webp,image/gif" style="position:absolute;width:1px;height:1px;opacity:0" tabindex="-1"></div>
+    </div>
     <div><label class="flbl" for="cfAtk">守備的 ⇔ 攻撃的：<b id="vAtk"></b></label><input type="range" id="cfAtk" min="1" max="5" value="3" class="rng"></div>
     <div><label class="flbl" for="cfStr">強さ（コストの重さ）：<b id="vStr"></b></label><input type="range" id="cfStr" min="1" max="5" value="2" class="rng"></div>
     <div><label class="flbl" for="cfCiv">文明</label><select id="cfCiv"><option value="auto">おまかせ（写真の色から決める）</option><option value="light">光</option><option value="water">水</option><option value="dark">闇</option><option value="fire">火</option><option value="nature">自然</option></select></div>
@@ -585,16 +597,34 @@ $('#cfTags').innerHTML=TAGS.map(([k,n])=>`<label><input type="checkbox" value="$
 const LBL_A=['','守備的','やや守備','バランス','やや攻撃','攻撃的'],LBL_S=['','とても軽い','軽い','ふつう','重い','切り札級'];
 const updV=()=>{$('#vAtk').textContent=LBL_A[$('#cfAtk').value];$('#vStr').textContent=LBL_S[$('#cfStr').value]};
 $('#cfAtk').oninput=$('#cfStr').oninput=updV;updV();
-$('#cfFile').onchange=e=>{cFile=e.target.files[0]||null;if(cFile){const u=URL.createObjectURL(cFile);$('#dropIn').innerHTML=`<img src="${u}" alt="選んだ写真">`;$('#cResult').innerHTML=''}};
+let BM=null,CZ={u:.5,v:.5,z:1};
+function cropGeom(){const box=$('#crop'),W=box.clientWidth,H=box.clientHeight,iw=BM.width,ih=BM.height,s=Math.max(W/iw,H/ih)*CZ.z;
+  const vw=W/s,vh=H/s;CZ.u=Math.min(1-vw/2/iw,Math.max(vw/2/iw,CZ.u));CZ.v=Math.min(1-vh/2/ih,Math.max(vh/2/ih,CZ.v));
+  return{W,H,s,sx:CZ.u*iw-vw/2,sy:CZ.v*ih-vh/2,vw,vh}}
+function drawCrop(){if(!BM)return;const g=cropGeom(),im=$('#cropImg');im.style.width=BM.width+'px';im.style.height=BM.height+'px';
+  im.style.transform=`translate(${-g.sx*g.s}px,${-g.sy*g.s}px) scale(${g.s})`}
+$('#cfFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{BM=await createImageBitmap(f)}catch{$('#cStatus').textContent='画像を読めなかった。JPEGかPNGで試してね';return}
+  cFile=f;CZ={u:.5,v:.35,z:1};$('#cfZoom').value=100;$('#cResult').innerHTML='';$('#cStatus').textContent='';
+  $('#cropImg').src=URL.createObjectURL(f);$('#drop').hidden=true;$('#cropBox').hidden=false;requestAnimationFrame(drawCrop)};
+{let drag=null;const box=$('#crop');
+  box.addEventListener('pointerdown',e=>{if(!BM)return;box.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,u:CZ.u,v:CZ.v}});
+  box.addEventListener('pointermove',e=>{if(!drag)return;const g=cropGeom();CZ.u=drag.u-(e.clientX-drag.x)/g.s/BM.width;CZ.v=drag.v-(e.clientY-drag.y)/g.s/BM.height;drawCrop()});
+  const up=()=>{drag=null};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+  box.addEventListener('wheel',e=>{if(!BM)return;e.preventDefault();CZ.z=Math.min(4,Math.max(1,CZ.z*(e.deltaY<0?1.08:1/1.08)));$('#cfZoom').value=Math.round(CZ.z*100);drawCrop()},{passive:false});}
+$('#cfFile2').onchange=$('#cfFile').onchange;
+$('#cfZoom').oninput=e=>{CZ.z=e.target.value/100;drawCrop()};
+$('#cropReset').onclick=()=>{CZ={u:.5,v:.5,z:1};$('#cfZoom').value=100;drawCrop()};
+addEventListener('resize',()=>drawCrop());
 async function loadTpl(){if(TPL)return TPL;const r=await fetch('cards.json');const a=await r.json();
   TPL=a.map((x,i)=>{const c=norm({name:x[0],civ:x[1],type:'creature',cost:x[2],power:x[3],race:x[4],kw:x[5],eff:x[6],flavor:x[7],rarity:x[8]},'t'+i);c.no=i+1;
     const k=c.kw,e=c.eff;let at=.5+(k.sa?.25:0)+(k.pa?.2:0)+(k.wb?.1:0)+(/destroy|tap/.test(e)?.15:0)-(k.blocker?.3:0)-(k.na?.15:0)-(/draw|mana|shield|bounce/.test(e)?.1:0)+.15*(c.power/c.cost/1000-1);
     c.at=Math.max(0,Math.min(1,at));c.st=(c.cost-1)/8;
     c.tags=new Set([k.sa&&'sa',(k.wb||k.pa)&&'br',(k.blocker||e==='shield1')&&'df',/destroy/.test(e)&&'rm',/draw/.test(e)&&'dr',e==='mana1'&&'mn',/bounce|tap/.test(e)&&'jm'].filter(Boolean));return c});
   return TPL}
-async function shrink(f){
-  const bm=await createImageBitmap(f);const s=Math.min(1,720/Math.max(bm.width,bm.height));
-  const cv=document.createElement('canvas');cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);const g=cv.getContext('2d');g.drawImage(bm,0,0,cv.width,cv.height);
+async function shrink(){
+  if(!BM)throw 0;const cg=cropGeom();
+  const cv=document.createElement('canvas');cv.width=700;cv.height=500;const g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(BM,cg.sx,cg.sy,cg.vw,cg.vh,0,0,700,500);
   // colour analysis on 32x32
   const t=document.createElement('canvas');t.width=t.height=32;const tg=t.getContext('2d');tg.drawImage(cv,0,0,32,32);const px=tg.getImageData(0,0,32,32).data;
   const bins=new Array(12).fill(0);let vs=0,sat=0,hash=7;
@@ -604,7 +634,7 @@ async function shrink(f){
   if(V<.3)civ='dark';else if(sat<60)civ=V>.6?'light':'dark';
   else{const h=bins.indexOf(Math.max(...bins))*30+15;civ=h<40||h>=330?'fire':h<75?'light':h<165?'nature':h<260?'water':'dark'}
   const blob=await new Promise((r,j)=>cv.toBlob(b=>b?r(b):j(),'image/jpeg',.86));
-  const k=Math.min(1,320/Math.max(cv.width,cv.height)),sm=document.createElement('canvas');sm.width=Math.round(cv.width*k);sm.height=Math.round(cv.height*k);sm.getContext('2d').drawImage(cv,0,0,sm.width,sm.height);
+  const k=Math.min(1,360/Math.max(cv.width,cv.height)),sm=document.createElement('canvas');sm.width=Math.round(cv.width*k);sm.height=Math.round(cv.height*k);sm.getContext('2d').drawImage(cv,0,0,sm.width,sm.height);
   let q=.78,small=sm.toDataURL('image/jpeg',q);while(small.length>150000&&q>.3){q-=.15;small=sm.toDataURL('image/jpeg',q)}
   return{blob,civ,hash,small};
 }
@@ -616,7 +646,7 @@ $('#cfGo').onclick=async()=>{
   const st=$('#cStatus'),btn=$('#cfGo');
   if(!cFile){st.textContent='写真を選んでね';return}
   btn.disabled=true;st.textContent='カードデータと照合中…';
-  let img;try{img=await shrink(cFile)}catch{st.textContent='画像を読めなかった。JPEGかPNGで試してね';btn.disabled=false;return}
+  let img;try{img=await shrink()}catch{st.textContent='画像を読めなかった。JPEGかPNGで試してね';btn.disabled=false;return}
   let tpl;try{tpl=await loadTpl()}catch{st.textContent='カードデータを読み込めなかった';btn.disabled=false;return}
   const a=($('#cfAtk').value-1)/4,s=($('#cfStr').value-1)/4,civ=$('#cfCiv').value==='auto'?img.civ:$('#cfCiv').value;
   const tags=[...document.querySelectorAll('#cfTags input:checked')].map(x=>x.value),hint=$('#cfName').value.trim().replace(/[<>]/g,'').slice(0,20);
