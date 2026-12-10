@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>理雀デュエル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 卓を囲む遊び場。にぎやか、でも牌のように手触りのある仕上げ
+   IDEA: 雀卓のフェルトの上に置かれたトレカ。牌の象牙色、赤い「中」
+   PICTURE: 対戦盤そのもの。カードは写真が主役の縦長フレーム
+   COLOUR and TYPE: 深い卓緑 / 象牙 / 朱。Dela Gothic One + Zen Kaku Gothic New
+   LAYOUT: 上部タブ、各画面は作業面が先頭。600px以下は縦積み */
+:root{color-scheme:dark;--felt:#0f3d31;--felt2:#0a2e25;--line:#1f5a49;--ivory:#f6efdc;--ink:#f3f0e6;--mut:#a9c3b8;--red:#e23b2e;--gold:#f0c24b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#155443 0,var(--felt) 45%,var(--felt2) 100%) fixed;color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.dg{font-family:"Dela Gothic One",sans-serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:var(--ivory);color:#1a1a1a;font-weight:700;cursor:pointer}
+button.red{background:var(--red);color:#fff}button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+select,input[type=text]{min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:#082820;color:var(--ink)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,12px)}
+.note{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 0 10px}
+.logo{display:flex;align-items:center;gap:10px}
+.tile{width:34px;height:44px;border-radius:6px;background:var(--ivory);box-shadow:0 3px 0 #c9bfa3,0 5px 0 #2a7a5f;display:grid;place-items:center;color:var(--red);font:22px "Dela Gothic One"}
+.logo h1{font-size:clamp(24px,4vw,34px)}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+nav a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:999px;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:var(--ivory);color:#1a1a1a}
+#who{font-size:13px;color:var(--mut);flex:1 1 300px}
+main section{display:none;padding:8px 0 48px}main section.on{display:block}
+</style>
+<div class="wrap">
+<header>
+  <div class="logo"><div class="tile">中</div><h1>理雀デュエル</h1></div>
+  <nav><a href="#battle">バトル</a><a href="#gacha">ガチャ</a><a href="#create">カード作成</a><a href="#deck">コレクション・デッキ</a></nav>
+  <div id="who">接続中…</div><button class="ghost" id="gLink" hidden style="min-height:36px;padding:4px 12px;font-size:13px">Googleで引き継ぎ</button>
+</header>
+
+<main>
+<style>
+.card{--cv:#888;container-type:inline-size;width:var(--w,150px);aspect-ratio:63/88;position:relative;border-radius:7px;color:#151515;background:linear-gradient(165deg,color-mix(in srgb,var(--cv) 70%,#fff),var(--cv) 45%,color-mix(in srgb,var(--cv) 60%,#000));box-shadow:0 2px 0 rgba(0,0,0,.35),0 6px 14px rgba(0,0,0,.3);cursor:pointer;flex:none;transition:transform .25s}
+.card .in{position:absolute;inset:0;padding:4cqw;display:flex;flex-direction:column;gap:2cqw}
+.card .cost{position:absolute;left:2cqw;top:2cqw;width:17cqw;height:17cqw;border-radius:50%;background:var(--cv);border:1.4cqw solid #fff;color:#fff;font:10cqw/1 "Dela Gothic One";display:grid;place-items:center;z-index:2;box-shadow:0 1cqw 2cqw rgba(0,0,0,.4)}
+.card .nm{background:#fffdf5;border-radius:2cqw;padding:1.6cqw 2.5cqw 1.6cqw 17cqw;font-weight:900;font-size:6.6cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.card .art{flex:0 0 50%;overflow:hidden;border-radius:2cqw;background:#1b1b1b;border:1cqw solid rgba(255,255,255,.7)}
+.card .art img{width:100%;height:100%;object-fit:cover;display:block}
+.card .glyph{height:100%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#fffaf0,#e8dcc0);color:var(--cv);font:40cqw/1 "Dela Gothic One";text-shadow:0 1cqw 0 rgba(0,0,0,.15)}
+.card .tp{font-size:4.6cqw;color:#fff;text-shadow:0 1px 2px #000;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .tx{flex:1;background:rgba(255,253,245,.93);border-radius:2cqw;padding:2cqw 3cqw 9cqw;font-size:5cqw;line-height:1.3;overflow:hidden}
+.card .tx b{display:block;font-weight:900}.card .tx i{display:block;color:#6b6457;font-size:4.4cqw;margin-top:1cqw}
+.card .pw{position:absolute;left:3cqw;bottom:3cqw;background:#151515;color:#fff;font:7.5cqw/1.2 "Dela Gothic One";padding:.6cqw 2.6cqw;border-radius:2cqw}
+.card .rr{position:absolute;right:3cqw;bottom:3.5cqw;font:5.4cqw "Dela Gothic One";color:#151515;background:#fff;border-radius:2cqw;padding:0 2cqw}
+.card .cnt{position:absolute;right:-1px;top:-1px;background:var(--red);color:#fff;font:7cqw/1.4 "Dela Gothic One";padding:0 3cqw;border-radius:0 7px 0 7px;z-index:3}
+.card.R{box-shadow:0 0 0 2px #cfd8dc,0 6px 14px rgba(0,0,0,.3)}
+.card.VR{box-shadow:0 0 0 2px #b9a3ff,0 0 16px #8a6dff,0 6px 14px rgba(0,0,0,.3)}
+.card.SR{box-shadow:0 0 0 2px var(--gold),0 0 22px var(--gold),0 6px 14px rgba(0,0,0,.3)}
+.card.mini .tx,.card.mini .tp,.card.mini .rr{display:none}.card.mini .art{flex:1}
+.card.mini .nm{font-size:9cqw;padding-left:21cqw}.card.mini .cost{width:22cqw;height:22cqw;font-size:13cqw}.card.mini .pw{font-size:11cqw}
+.card.off{opacity:.35;filter:grayscale(.6)}
+.back{width:var(--w,60px);aspect-ratio:63/88;border-radius:6px;background:repeating-linear-gradient(45deg,#b62b22 0 6px,#c8352b 6px 12px);border:3px solid var(--ivory);display:grid;place-items:center;color:var(--ivory);font:calc(var(--w,60px)*.42) "Dela Gothic One";flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;justify-items:center}
+.grid .card{--w:100%;max-width:190px}
+.grid>div{width:100%;max-width:190px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}}
+</style>
+
+<!-- ===== BATTLE ===== -->
+<section id="battle">
+<style>
+.setup{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.board{--w:80px;display:grid;gap:10px;background:rgba(0,0,0,.18);border:1.5px solid var(--line);border-radius:16px;padding:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:calc(var(--w)*88/63 + 8px)}
+.bz{background:rgba(255,255,255,.04);border:1.5px dashed var(--line);border-radius:12px;padding:8px;gap:10px}
+.bz:empty::before{content:"バトルゾーン";color:var(--mut);font-size:13px;margin:auto}
+.zone-lbl{font-size:12px;color:var(--mut);width:64px;flex:none;line-height:1.3}
+.shields{display:flex;gap:4px;--w:44px}
+.mana{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.mchip{width:30px;height:40px;border-radius:5px;background:var(--cv);border:2px solid var(--ivory);color:#fff;font:14px/36px "Dela Gothic One";text-align:center;text-shadow:0 1px 2px #000}
+.mchip.t{opacity:.3;transform:rotate(12deg)}
+.hand{gap:8px}.hand .card{--w:112px}
+.card.tapped{transform:rotate(90deg) scale(.72)}
+.card.sick::after{content:"召喚酔い";position:absolute;inset:auto 0 30% 0;text-align:center;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 0}
+.card.ready{outline:3px solid var(--gold);outline-offset:2px}
+.mid{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0;border-block:1px solid var(--line)}
+.turn{font:20px "Dela Gothic One"}.turn.me{color:var(--gold)}
+.meta{font-size:14px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.meta b{color:var(--ink);font-variant-numeric:tabular-nums}
+#log{font-size:13px;color:var(--mut);max-height:130px;overflow:auto;margin:10px 0 0;padding:10px 12px;background:rgba(0,0,0,.25);border-radius:10px;list-style:none}
+#log li:first-child{color:var(--ink);font-weight:700}
+.empty-board{padding:40px 20px;text-align:center}
+.empty-board h2{font-size:clamp(26px,4vw,40px);margin-bottom:10px}
+.rules{columns:2 280px;gap:28px;font-size:14px;color:var(--mut);margin-top:20px;text-align:left}
+.rules b{color:var(--ink)}
+@media(max-width:600px){.board{--w:58px;padding:8px}.hand .card{--w:72px}.zone-lbl{display:none}.shields{--w:30px}.mchip{width:22px;height:30px;font-size:11px;line-height:26px}}
+</style>
+<div class="setup">
+  <label for="deckSel" class="note">使用デッキ</label><select id="deckSel"></select>
+  <button class="red" id="startBtn">対戦開始（vs CPU）</button>
+  <span class="note" id="deckNote"></span>
+</div>
+<div id="boardWrap">
+  <div class="board empty-board" id="intro">
+    <h2>卓につけ。シールドを割れ。</h2>
+    <p class="note">デッキを選んで「対戦開始」。カードがまだ無ければ練習デッキで遊べる。</p>
+    <div class="rules">
+      <p><b>準備</b>：40枚デッキ。シールド5枚・手札5枚で開始。先攻1ターン目はドローなし。</p>
+      <p><b>マナ</b>：毎ターン手札から1枚までマナゾーンへ。コスト分タップし、うち1枚はそのカードと同じ文明が必要。</p>
+      <p><b>攻撃</b>：召喚したターンは攻撃不可（スピードアタッカーを除く）。プレイヤーかタップ中のクリーチャーを攻撃。</p>
+      <p><b>ブレイク</b>：シールドは手札へ。S・トリガーならタダで使える。シールド0でとどめを刺せば勝ち。山札が引けなくなったら負け。</p>
+    </div>
+  </div>
+  <div class="board" id="board" hidden>
+    <div class="meta" id="oppMeta"></div>
+    <div class="row"><span class="zone-lbl">相手<br>シールド</span><div class="shields" id="oppSh"></div><div class="mana" id="oppMana"></div></div>
+    <div class="row bz" id="oppBz"></div>
+    <div class="mid"><span class="turn" id="turnLbl"></span><button class="red" id="endBtn">ターン終了</button><button class="ghost" id="quitBtn">投了</button><span class="note" id="hint"></span></div>
+    <div class="row bz" id="myBz"></div>
+    <div class="row"><span class="zone-lbl">自分<br>シールド</span><div class="shields" id="mySh"></div><div class="mana" id="myMana"></div></div>
+    <div class="meta" id="myMeta"></div>
+    <div class="row hand" id="myHand"></div>
+  </div>
+  <ul id="log" hidden></ul>
+</div>
+</section>
+
+<!-- ===== GACHA ===== -->
+<section id="gacha">
+<style>
+.gacha-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center;margin-bottom:24px}
+.machine{position:relative;height:300px;border-radius:20px;background:linear-gradient(180deg,#123f33,#0b2a22);border:1.5px solid var(--line);overflow:hidden;display:grid;place-items:center}
+.machine .pack{width:150px;height:210px;border-radius:12px;background:linear-gradient(160deg,var(--red),#7d1a13);border:4px solid var(--ivory);box-shadow:0 18px 30px rgba(0,0,0,.5),inset 0 0 0 6px rgba(255,255,255,.08);display:grid;place-items:center;color:var(--ivory);font:64px "Dela Gothic One";transform:rotate(-6deg)}
+.machine .pack.b2{position:absolute;transform:translate(70px,20px) rotate(10deg);background:linear-gradient(160deg,#2b7de9,#123f80);font-size:44px;width:120px;height:170px}
+.machine .pack.b3{position:absolute;transform:translate(-80px,30px) rotate(-16deg);background:linear-gradient(160deg,#e8b923,#8a6a08);font-size:44px;width:120px;height:170px}
+.machine.shake .pack{animation:shake .5s}
+@keyframes shake{25%{transform:rotate(4deg) scale(1.05)}50%{transform:rotate(-8deg)}75%{transform:rotate(3deg) scale(1.04)}}
+.gacha-top h2{font-size:clamp(30px,4.5vw,48px);margin-bottom:10px}
+.gbtns{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 8px}
+.rates{font-size:13px;color:var(--mut)}
+#gResult .card{animation:pop .45s both}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.85)}}
+@media(max-width:700px){.gacha-top{grid-template-columns:1fr}.machine{height:230px}}
+</style>
+<div class="gacha-top">
+  <div class="machine" id="machine"><div class="pack b3">發</div><div class="pack b2">東</div><div class="pack">中</div></div>
+  <div>
+    <h2>何度でも引ける。</h2>
+    <p>みんながアップロードしたカードと基本カードから排出。5連の最後はR以上確定。</p>
+    <div class="gbtns"><button class="red" id="g5">5連ガチャ</button><button id="g1">1回引く</button></div>
+    <div class="rates">排出率 C 55% / UC 27% / R 12% / VR 5% / SR 1% ・ <span id="poolInfo"></span></div>
+    <p class="note" id="gNote"></p>
+  </div>
+</div>
+<div class="grid" id="gResult"></div>
+</section>
+
+<!-- ===== CREATE ===== -->
+<section id="create">
+<style>
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+.form{display:grid;gap:16px;max-width:560px}
+.form h2{font-size:clamp(28px,4vw,42px)}
+.drop{border:2px dashed var(--line);border-radius:14px;min-height:180px;display:grid;place-items:center;text-align:center;padding:16px;cursor:pointer;position:relative;overflow:hidden;background:rgba(0,0,0,.15)}
+.drop img{max-height:240px;max-width:100%;border-radius:8px}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg label{position:relative}
+.seg input{position:absolute;opacity:0}
+.seg span{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;cursor:pointer}
+.seg input:checked+span{background:var(--ivory);color:#1a1a1a;border-color:var(--ivory)}
+.seg input:focus-visible+span{outline:3px solid var(--gold)}
+.flbl{font-size:14px;color:var(--mut);margin-bottom:6px;display:block}
+#cResult{display:grid;gap:14px;position:sticky;top:12px}
+#cResult .card{--w:100%;max-width:260px;margin:auto}
+.cand{display:grid;gap:8px;justify-items:center;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:rgba(0,0,0,.18)}
+.cand .match{font-size:13px;color:var(--mut)}
+.seg input[type=checkbox]{position:absolute;opacity:0}.seg input:checked+span{background:var(--ivory);color:#1a1a1a;border-color:var(--ivory)}
+.rng{width:100%;accent-color:var(--red);height:32px}
+#cStatus{min-height:1.5em;font-weight:700}
+.allcards h3{font:22px "Dela Gothic One";margin:36px 0 14px}
+.by{font-size:12px;color:var(--mut);text-align:center;margin-top:4px}
+@media(max-width:760px){.cgrid{grid-template-columns:1fr}#cResult{position:static}}
+</style>
+<div class="cgrid">
+  <div class="form">
+    <h2>写真が、カードになる。</h2>
+    <div class="drop" id="drop"><input type="file" id="cfFile" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="写真を選ぶ"><div id="dropIn"><b>写真をえらぶ／ドロップ</b><br><span class="note">JPEG・PNG・WebP</span></div></div>
+    <div><label class="flbl" for="cfAtk">守備的 ⇔ 攻撃的：<b id="vAtk"></b></label><input type="range" id="cfAtk" min="1" max="5" value="3" class="rng"></div>
+    <div><label class="flbl" for="cfStr">強さ（コストの重さ）：<b id="vStr"></b></label><input type="range" id="cfStr" min="1" max="5" value="2" class="rng"></div>
+    <div><label class="flbl" for="cfCiv">文明</label><select id="cfCiv"><option value="auto">おまかせ（写真の色から決める）</option><option value="light">光</option><option value="water">水</option><option value="dark">闇</option><option value="fire">火</option><option value="nature">自然</option></select></div>
+    <div><span class="flbl">得意技（いくつでも）</span><div class="seg" id="cfTags"></div></div>
+    <div><label class="flbl" for="cfName">カード名に入れる言葉（任意）</label><input type="text" id="cfName" maxlength="12" placeholder="例：部長、ツモ神"></div>
+    <div><label class="flbl" for="cfAuthor">作者名（ニックネーム）</label><input type="text" id="cfAuthor" maxlength="12" placeholder="例：のぶ"></div>
+    <div><button class="red" id="cfGo">近いカードを探す</button></div>
+    <div id="cStatus" aria-live="polite"></div>
+    <p class="note">入力と写真の色を、収録カード1000枚のデータと比べて一番近い3枚を出す。同じ写真なら同じ結果になる。選んだカードは写真付きで保存され、1枚が自分のコレクションに入り、全員のガチャにも混ざる。写真と作者名はこのサイトを開ける全員に見える。</p>
+  </div>
+  <div id="cResult"></div>
+</div>
+<div class="allcards"><h3>みんなのカード <span class="note" id="allCount"></span></h3><div class="grid" id="allGrid"></div></div>
+</section>
+
+<!-- ===== DECK ===== -->
+<section id="deck">
+<style>
+.dk{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;align-items:start}
+.dtools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.civf{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.civf button{min-height:38px;padding:4px 14px;border-radius:999px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.civf button[aria-pressed=true]{background:var(--ivory);color:#1a1a1a}
+.dpanel{background:rgba(0,0,0,.22);border:1.5px solid var(--line);border-radius:14px;padding:14px;position:sticky;top:12px}
+.dpanel h3{font:22px "Dela Gothic One";margin:0 0 4px}
+.dcount{font:34px "Dela Gothic One";font-variant-numeric:tabular-nums}.dcount.ok{color:var(--gold)}
+.dlist{list-style:none;margin:10px 0;padding:0;max-height:52vh;overflow:auto}
+.dlist li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px}
+.dlist .c{width:26px;height:26px;border-radius:50%;background:var(--cv);color:#fff;display:grid;place-items:center;font:13px "Dela Gothic One";flex:none}
+.dlist .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlist button{min-height:32px;min-width:32px;padding:0 8px}
+.dpanel .row2{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:800px){.dk{grid-template-columns:1fr}.dpanel{position:static}}
+</style>
+<div class="dk">
+  <div>
+    <div class="civf" id="civF"></div>
+    <p class="note" id="colNote"></p>
+    <div class="grid" id="colGrid"></div>
+  </div>
+  <div class="dpanel">
+    <div class="dtools"><select id="dSel" aria-label="デッキを選ぶ"></select><button class="ghost" id="dNew">新規</button></div>
+    <input type="text" id="dName" maxlength="20" aria-label="デッキ名" style="width:100%">
+    <div style="display:flex;align-items:baseline;gap:8px;margin-top:10px"><span class="dcount" id="dCount">0</span><span class="note">/ 40枚（同名4枚まで）</span></div>
+    <ul class="dlist" id="dList"></ul>
+    <div class="row2"><button class="red" id="dSave">保存</button><button id="dAuto">おまかせ構築</button><button class="ghost" id="dClear">空にする</button><button class="ghost" id="dDel">削除</button></div>
+    <p class="note" id="dMsg">カードをクリックで追加。</p>
+  </div>
+</div>
+</section>
+</main>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;z-index:50;padding:16px}
+#modal.on{display:grid}
+.mbox{background:#0d3328;border:1.5px solid var(--line);border-radius:16px;padding:20px;max-width:560px;width:100%;max-height:92vh;overflow:auto;display:grid;gap:12px}
+.mbox h3{font:22px "Dela Gothic One";margin:0}
+.mprev{display:flex;justify-content:center}.mprev .card{--w:min(240px,60vw);cursor:default}
+.mopts{display:grid;gap:8px}
+</style>
+<div id="modal" role="dialog" aria-modal="true"><div class="mbox"><h3 id="mT"></h3><div class="note" id="mS"></div><div class="mprev" id="mP"></div><div class="mopts" id="mO"></div></div></div>
+
+<script type="module">
+import {connect} from './fb.js';
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const RAR=['C','UC','R','VR','SR'];
+const CIV={light:{n:'光',c:'#d9a514'},water:{n:'水',c:'#2b7de9'},dark:{n:'闇',c:'#5b3a8c'},fire:{n:'火',c:'#e0452b'},nature:{n:'自然',c:'#2e9e52'}};
+const EFFS={none:'',draw1:'カードを1枚引く。',draw2:'カードを2枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',destroy3:'相手のパワー3000以下のクリーチャーを1体破壊する。',destroy5:'相手のパワー5000以下のクリーチャーを1体破壊する。',bounce:'相手のクリーチャーを1体、手札に戻す。',tap:'相手のクリーチャーを1体タップする。',tapAll:'相手のクリーチャーをすべてタップする。',destroyAll:'バトルゾーンのクリーチャーをすべて破壊する。'};
+const RACES={light:['雀天使','ガーディアン'],water:['リキッド雀士','サイバーロード'],dark:['雀鬼','デーモン・コマンド'],fire:['ドラゴン雀士','アーマード・ドラゴン'],nature:['ビーストフォーク','ツモ獣']};
+
+/* ---------- card data ---------- */
+const mk=(id,name,civ,type,cost,power,rarity,glyph,race,kw,eff,flavor)=>({id,name,civ,type,cost,power,rarity,glyph,race,kw:kw||{},eff:eff||'none',flavor:flavor||''});
+const BUILTIN=[
+mk('b01','東風の見張り雀','light','creature',2,3000,'C','東','雀天使',{blocker:1,na:1},'','東一局から見張っている。'),
+mk('b02','白の守護者ハク','light','creature',4,4000,'UC','白','ガーディアン',{blocker:1},'tap'),
+mk('b03','天和の聖騎士テンホー','light','creature',7,9500,'VR','天','雀天使',{blocker:1,wb:1},'shield1','配牌で完成している。'),
+mk('b04','立直宣言','light','spell',3,0,'R','立','',{trigger:1},'tapAll'),
+mk('b05','南場のアクア雀士','water','creature',2,1000,'C','南','リキッド雀士',{},'draw1'),
+mk('b06','鳴きのシーフ・ポン','water','creature',3,2000,'UC','鳴','サイバーロード',{},'bounce','その牌、もらった。'),
+mk('b07','ツモ切り','water','spell',2,0,'C','切','',{trigger:1},'draw2'),
+mk('b08','深海の役満リヴァイア','water','creature',6,6000,'VR','海','リキッド雀士',{wb:1},'draw1'),
+mk('b09','北家のチョンボ兵','dark','creature',2,3000,'C','北','雀鬼',{},''),
+mk('b10','暗槓の死神カン','dark','creature',5,5000,'R','槓','デーモン・コマンド',{},'destroy3','見えない四枚が、命を刈る。'),
+mk('b11','流局','dark','spell',6,0,'R','流','',{},'destroyAll'),
+mk('b12','ロン！','fire','spell',4,0,'R','栄','',{trigger:1},'destroy5','その牌です。'),
+mk('b13','自摸の火の鳥','fire','creature',2,2000,'C','鳥','ドラゴン雀士',{sa:1},''),
+mk('b14','紅中ドラゴン・チュン','fire','creature',6,7000,'VR','中','アーマード・ドラゴン',{wb:1,sa:1},'','三元牌の赤き暴君。'),
+mk('b15','爆打の雀鬼バースト','fire','creature',4,4000,'UC','爆','ドラゴン雀士',{pa:2000},''),
+mk('b16','緑發のマナ亀','nature','creature',2,2000,'C','發','ツモ獣',{},'mana1'),
+mk('b17','裏ドラ','nature','spell',2,0,'UC','裏','',{trigger:1},'mana1','めくるまで分からない。'),
+mk('b18','大樹の三元獣ガイア','nature','creature',5,6000,'R','樹','ビーストフォーク',{wb:1},''),
+mk('b19','西風のちいさな雀','nature','creature',1,1000,'C','西','ツモ獣',{},''),
+mk('b20','赤ドラの用心棒','fire','creature',3,3000,'C','赤','ドラゴン雀士',{},''),
+mk('b21','国士無双の大魔王','dark','creature',8,12000,'SR','國','デーモン・コマンド',{wb:1},'destroy5','十三面待ちの絶望。'),
+];
+const CARDS={};BUILTIN.forEach(c=>CARDS[c.id]=c);
+let POOL=[...BUILTIN];
+
+function norm(d,id){ // untrusted db row -> card
+  if(!d||typeof d!=='object')return null;
+  const civ=CIV[d.civ]?d.civ:'fire',type=d.type==='spell'?'spell':'creature';
+  const num=(v,a,b,def)=>{v=Math.round(Number(v));return Number.isFinite(v)?Math.min(b,Math.max(a,v)):def};
+  const k=d.kw&&typeof d.kw==='object'?d.kw:{};
+  return {id,name:String(d.name||'名無しの雀士').slice(0,30),civ,type,cost:num(d.cost,1,10,3),power:type==='creature'?num(d.power,500,20000,2000):0,
+    rarity:RAR.includes(d.rarity)?d.rarity:'C',race:String(d.race||'').slice(0,20),flavor:String(d.flavor||'').slice(0,60),
+    eff:EFFS[d.eff]!==undefined?d.eff:'none',img:d.hasImg&&/^[\w-]{1,64}$/.test(id)?id:'',glyph:'',creator:typeof d.creator==='string'?d.creator:'',creatorName:String(d.creatorName||'').slice(0,12),createdAt:Number(d.createdAt)||0,
+    kw:{blocker:!!k.blocker,na:!!k.na,sa:!!k.sa,wb:!!k.wb,trigger:!!k.trigger,pa:num(k.pa,0,5000,0)}};
+}
+const kwList=c=>{const k=c.kw,o=[];if(k.blocker)o.push('ブロッカー');if(k.sa)o.push('スピードアタッカー');if(k.pa)o.push('パワーアタッカー+'+k.pa);if(k.wb)o.push('W・ブレイカー');if(k.trigger)o.push('S・トリガー');if(k.na)o.push('相手プレイヤーを攻撃できない');return o};
+const effText=c=>!c.eff||c.eff==='none'?'':(c.type==='creature'?'出た時：':'')+EFFS[c.eff];
+function cardHTML(c,o={}){
+  const cv=CIV[c.civ];
+  const art=c.img?`<img data-img="${c.img}" alt="">`:`<div class="glyph">${esc(c.glyph||'雀')}</div>`;
+  return `<div class="card ${c.rarity} ${o.cls||''}" style="--cv:${cv.c}" ${o.attr||''}>
+<div class="cost">${c.cost}</div><div class="in"><div class="nm">${esc(c.name)}</div><div class="art">${art}</div>
+<div class="tp">${c.type==='spell'?'呪文':esc(c.race||'クリーチャー')} ／ ${cv.n}</div>
+<div class="tx">${kwList(c).map(k=>`<b>${esc(k)}</b>`).join('')}${esc(effText(c))}${c.flavor?`<i>${esc(c.flavor)}</i>`:''}</div></div>
+${c.type==='creature'?`<div class="pw">${c.power}</div>`:''}<div class="rr">${c.rarity}</div>${o.count!=null?`<div class="cnt">×${o.count}</div>`:''}</div>`;
+}
+
+/* ---------- modal ---------- */
+let modalRes=null;
+function ask(title,sub,opts,prev){return new Promise(res=>{
+  modalRes=res;$('#mT').textContent=title;$('#mS').textContent=sub||'';$('#mP').innerHTML=prev||'';
+  $('#mO').innerHTML=opts.map((o,i)=>`<button class="${o.red?'red':''}" data-i="${i}">${esc(o.l)}</button>`).join('');
+  $('#mO').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#modal').classList.remove('on');const r=modalRes;modalRes=null;r(opts[+b.dataset.i].v)};
+  $('#modal').classList.add('on');$('#mO button')?.focus();
+})}
+const showCard=c=>ask(c.name,'',[{l:'閉じる',v:null}],cardHTML(c));
+
+/* ---------- backend (Firebase) ---------- */
+let FB=null,UID=null,connErr=false;
+let PROF={collection:{},decks:[]},profReady=false;
+let MYNAME='';try{MYNAME=localStorage.getItem('rj-name')||''}catch{}
+$('#cfAuthor').value=MYNAME;
+$('#cfAuthor').oninput=e=>{MYNAME=e.target.value.trim().replace(/[<>]/g,'').slice(0,12);try{localStorage.setItem('rj-name',MYNAME)}catch{};setWho()};
+function setWho(){
+  const w=$('#who');
+  if(!FB)w.textContent=connErr?'サーバーに接続できない（設定かネットを確認）。練習デッキでの対戦はできる':'接続中…';
+  else if(!profReady)w.textContent='コレクションを読み込み中…';
+  else{const n=Object.values(PROF.collection).reduce((a,b)=>a+b,0);w.textContent=`${MYNAME||'名無し'} ・ 所持カード ${n}枚 ・ デッキ ${PROF.decks.length}個${FB.isAnonymous()?' ・ このブラウザに保存中':' ・ Google連携済み'}`}
+  $('#gLink').hidden=!FB||!FB.isAnonymous();
+}
+let saveTimer=null,saveChain=Promise.resolve(),pendingSave=false;
+function saveProf(){
+  if(!FB||!profReady)return;
+  pendingSave=true;clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{const body=JSON.parse(JSON.stringify(PROF));saveChain=saveChain.then(()=>FB.saveProfile(UID,body)).catch(()=>{$('#who').textContent='保存に失敗した（通信を確認）'}).finally(()=>{pendingSave=false})},400);
+  setWho();
+}
+function cleanProf(d){
+  const col={};if(d&&d.collection&&typeof d.collection==='object')for(const[k,v]of Object.entries(d.collection))if(/^[\w-]+$/.test(k)&&Number(v)>0)col[k]=Math.min(999,Math.floor(Number(v)));
+  const decks=Array.isArray(d?.decks)?d.decks.filter(x=>x&&typeof x==='object').slice(0,30).map(x=>{const cards={};if(x.cards&&typeof x.cards==='object')for(const[k,v]of Object.entries(x.cards))if(/^[\w-]+$/.test(k)&&Number(v)>0)cards[k]=Math.min(4,Math.floor(Number(v)));return{id:String(x.id||Math.random().toString(36).slice(2)).replace(/[^\w-]/g,'').slice(0,40)||'d',name:String(x.name||'デッキ').slice(0,20),cards}}):[];
+  return{collection:col,decks};
+}
+/* images: lazy, cached */
+const IMGC={},IMG_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+function getImg(id){if(!IMGC[id])IMGC[id]=FB?FB.getImg(id).then(u=>u&&IMG_RE.test(u)?u:null).catch(()=>{delete IMGC[id];return null}):Promise.resolve(null);return IMGC[id]}
+function hydrate(){for(const im of document.querySelectorAll('img[data-img]:not([data-h])')){im.dataset.h=1;getImg(im.dataset.img).then(u=>{if(u)im.src=u})}}
+let hyd=0;new MutationObserver(()=>{if(!hyd)hyd=requestAnimationFrame(()=>{hyd=0;hydrate()})}).observe(document.body,{childList:true,subtree:true});
+(async()=>{
+  setWho();
+  try{FB=await connect();UID=FB.uid}catch(e){console.error(e);connErr=true;setWho();renderAll();return}
+  const t=setTimeout(()=>{$('#allCount').textContent='（読み込めていない。通信を確認）'},10000);
+  FB.watchCards((docs,fromCache)=>{
+    if(!fromCache)clearTimeout(t);
+    for(const id of Object.keys(CARDS))if(!id.startsWith('b'))delete CARDS[id];
+    docs.forEach(d=>{const c=norm(d.data,d.id);if(c)CARDS[d.id]=c});
+    POOL=Object.values(CARDS);renderAll();
+  },()=>{clearTimeout(t);$('#allCount').textContent='（読み込みエラー）'});
+  FB.watchProfile(UID,(data,fromCache)=>{
+    if(pendingSave)return;
+    if(data)PROF=cleanProf(data);
+    if(!fromCache)profReady=true;
+    setWho();renderAll();
+  },()=>{setWho()});
+  setWho();renderAll();hydrate();
+})();
+$('#gLink').onclick=async()=>{
+  const ok=await ask('Googleアカウントで引き継ぐ？','いまのコレクションとデッキをGoogleアカウントに結びつけ、別の端末からも使えるようにする。すでに別のデータが結びついたGoogleアカウントなら、そちらに切り替わる。',[{l:'Googleでログイン',v:1,red:1},{l:'やめる',v:0}]);
+  if(!ok)return;
+  try{const r=await FB.googleLink();if(r==='switched')location.reload();else setWho()}
+  catch(e){ask('引き継ぎできなかった',e.code==='auth/operation-not-allowed'?'FirebaseでGoogleログインが有効になっていない':e.code==='auth/unauthorized-domain'?'このサイトのドメインがFirebaseの承認済みドメインに入っていない':'ポップアップが閉じられたか、通信エラー',[{l:'閉じる',v:0}])}
+};
+/* ---------- routing ---------- */
+const TABS=['battle','gacha','create','deck'];
+function route(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:'battle';
+  TABS.forEach(x=>{$('#'+x).classList.toggle('on',x===t);const a=document.querySelector(`nav a[href="#${x}"]`);a.toggleAttribute('aria-current',x===t);if(x===t)a.setAttribute('aria-current','page')});
+  renderAll();}
+addEventListener('hashchange',route);
+
+function renderAll(){renderDeckSel();renderGachaInfo();renderAllCards();renderCollection();renderDeck()}
+
+/* ---------- decks / collection ---------- */
+const PRACTICE=(()=>{const o={};BUILTIN.slice(0,20).forEach(c=>o[c.id]=2);return o})();
+const deckIds=cards=>Object.entries(cards).flatMap(([id,n])=>CARDS[id]?Array(n).fill(id):[]);
+const deckSize=cards=>Object.entries(cards).reduce((a,[id,n])=>a+(CARDS[id]?n:0),0);
+function autoBuild(avail){ // avail [{c,max}]
+  const by={};avail.forEach(a=>by[a.c.civ]=(by[a.c.civ]||0)+a.max);
+  const civs=Object.keys(by).sort((a,b)=>by[b]-by[a]).slice(0,2);
+  const order=shuffle([...avail]).sort((a,b)=>(!civs.includes(a.c.civ))-(!civs.includes(b.c.civ))||RAR.indexOf(b.c.rarity)-RAR.indexOf(a.c.rarity));
+  const out={};let n=0;for(const a of order){const k=Math.min(a.max,40-n);if(k<=0)break;out[a.c.id]=k;n+=k}
+  return{cards:out,n};
+}
+function renderDeckSel(){
+  const s=$('#deckSel'),cur=s.value;
+  const valid=PROF.decks.filter(d=>deckSize(d.cards)===40);
+  s.innerHTML=`<option value="practice">練習デッキ（基本カード）</option>`+valid.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
+  if([...s.options].some(o=>o.value===cur))s.value=cur;
+  $('#deckNote').textContent=PROF.decks.length>valid.length?'40枚ちょうどのデッキだけ選べる':'';
+}
+let civFilter='all',cur=null;
+function newDeck(){cur={id:'d'+Date.now().toString(36),name:'デッキ'+(PROF.decks.length+1),cards:{}}}
+function ownedList(){return Object.entries(PROF.collection).filter(([id])=>CARDS[id]).map(([id,n])=>({c:CARDS[id],n}))}
+function renderCollection(){
+  if(!$('#deck').classList.contains('on'))return;
+  $('#civF').innerHTML=[['all','すべて'],...Object.entries(CIV).map(([k,v])=>[k,v.n])].map(([k,n])=>`<button data-c="${k}" aria-pressed="${civFilter===k}">${n}</button>`).join('');
+  const list=ownedList().filter(x=>civFilter==='all'||x.c.civ===civFilter).sort((a,b)=>a.c.cost-b.c.cost||a.c.name.localeCompare(b.c.name));
+  $('#colNote').textContent=!FB?'サーバーに接続すると、ガチャで集めたカードがここに並ぶ。':!profReady?'読み込み中…':list.length?`${list.length}種類`:'まだカードが無い。ガチャを引くかカードを作ろう。';
+  $('#colGrid').innerHTML=list.map(x=>cardHTML(x.c,{count:x.n,attr:`data-id="${esc(x.c.id)}"`})).join('');
+}
+function renderDeck(){
+  if(!$('#deck').classList.contains('on'))return;
+  if(!cur){cur=PROF.decks[0]?JSON.parse(JSON.stringify(PROF.decks[0])):null;if(!cur)newDeck()}
+  const s=$('#dSel');s.innerHTML=PROF.decks.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')+(PROF.decks.some(d=>d.id===cur.id)?'':`<option value="${esc(cur.id)}">${esc(cur.name)}（未保存）</option>`);s.value=cur.id;
+  if(document.activeElement!==$('#dName'))$('#dName').value=cur.name;
+  const n=deckSize(cur.cards);$('#dCount').textContent=n;$('#dCount').classList.toggle('ok',n===40);
+  const rows=Object.entries(cur.cards).filter(([id])=>CARDS[id]).map(([id,k])=>({c:CARDS[id],k})).sort((a,b)=>a.c.cost-b.c.cost);
+  $('#dList').innerHTML=rows.length?rows.map(r=>`<li style="--cv:${CIV[r.c.civ].c}"><span class="c">${r.c.cost}</span><span class="n">${esc(r.c.name)}</span><span>×${r.k}</span><button class="ghost" data-m="${esc(r.c.id)}" aria-label="減らす">−</button><button class="ghost" data-p="${esc(r.c.id)}" aria-label="増やす">＋</button></li>`).join(''):'<li class="note">空っぽ</li>';
+}
+function addToDeck(id,d=1){
+  const own=PROF.collection[id]||0,now=cur.cards[id]||0,nx=now+d;
+  if(d>0&&(deckSize(cur.cards)>=40||nx>Math.min(4,own))){$('#dMsg').textContent=deckSize(cur.cards)>=40?'40枚に達している':nx>4?'同じカードは4枚まで':'所持枚数を超える';return}
+  if(nx<=0)delete cur.cards[id];else cur.cards[id]=nx;$('#dMsg').textContent='';renderDeck();
+}
+$('#colGrid').onclick=e=>{const c=e.target.closest('.card');if(c)addToDeck(c.dataset.id)};
+$('#colGrid').oncontextmenu=e=>{const c=e.target.closest('.card');if(c){e.preventDefault();showCard(CARDS[c.dataset.id])}};
+$('#civF').onclick=e=>{const b=e.target.closest('button');if(b){civFilter=b.dataset.c;renderCollection()}};
+$('#dList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m)addToDeck(b.dataset.m,-1);else addToDeck(b.dataset.p,1)};
+$('#dSel').onchange=e=>{const d=PROF.decks.find(x=>x.id===e.target.value);if(d){cur=JSON.parse(JSON.stringify(d));renderDeck()}};
+$('#dName').oninput=e=>{cur.name=e.target.value.slice(0,20)||'デッキ'};
+$('#dNew').onclick=()=>{newDeck();renderDeck()};
+$('#dClear').onclick=()=>{cur.cards={};renderDeck()};
+$('#dAuto').onclick=()=>{const r=autoBuild(ownedList().map(x=>({c:x.c,max:Math.min(4,x.n)})));cur.cards=r.cards;$('#dMsg').textContent=r.n<40?`カードが足りない（あと${40-r.n}枚）。ガチャを回そう。`:'40枚で組んだ。';renderDeck()};
+$('#dSave').onclick=()=>{if(!FB||!profReady){$('#dMsg').textContent='サーバーに接続できていない';return}
+  const i=PROF.decks.findIndex(d=>d.id===cur.id);const c=JSON.parse(JSON.stringify(cur));if(i<0)PROF.decks.push(c);else PROF.decks[i]=c;saveProf();
+  $('#dMsg').textContent=deckSize(cur.cards)===40?'保存した。バトルで選べる。':'保存した（40枚になるまで対戦には使えない）';renderAll()};
+$('#dDel').onclick=async()=>{if(!PROF.decks.some(d=>d.id===cur.id)){newDeck();renderDeck();return}
+  if(await ask('このデッキを削除する？',cur.name,[{l:'削除する',v:1,red:1},{l:'やめる',v:0}])){PROF.decks=PROF.decks.filter(d=>d.id!==cur.id);saveProf();cur=null;renderAll()}};
+
+/* ---------- gacha ---------- */
+const W=[55,27,12,5,1];
+function rollR(min){const w=W.map((x,i)=>i<min?0:x),t=w.reduce((a,b)=>a+b);let r=Math.random()*t;for(let i=0;i<5;i++){if((r-=w[i])<0)return i}return 0}
+function pullOne(min=0){let r=rollR(min);for(let i=r;i>=0;i--){const c=POOL.filter(x=>RAR[i]===x.rarity);if(c.length)return pick(c)}return pick(POOL)}
+function renderGachaInfo(){const u=POOL.length-BUILTIN.length;$('#poolInfo').textContent=`排出プール ${POOL.length}種（みんなのカード ${u}種）`;
+  $('#gNote').textContent=FB?(profReady?'':'コレクション読み込み中…'):'サーバー未接続：引けるが保存されない。'}
+let gBusy=false;
+async function gacha(n){
+  if(gBusy)return;gBusy=true;$('#g1').disabled=$('#g5').disabled=true;
+  const m=$('#machine');m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake');await sleep(500);
+  const got=[];for(let i=0;i<n;i++)got.push(pullOne(n===5&&i===4?2:0));
+  if(FB&&profReady){got.forEach(c=>PROF.collection[c.id]=(PROF.collection[c.id]||0)+1);saveProf()}
+  $('#gResult').innerHTML=got.map((c,i)=>cardHTML(c,{attr:`data-id="${esc(c.id)}"`})).join('');
+  [...$('#gResult').children].forEach((el,i)=>el.style.animationDelay=(i*.15)+'s');
+  const best=got.reduce((a,c)=>RAR.indexOf(c.rarity)>RAR.indexOf(a.rarity)?c:a);
+  $('#gNote').textContent=(best.rarity==='SR'?'SR！！ ':best.rarity==='VR'?'VR！ ':'')+(FB&&profReady?'コレクションに追加した。':'（保存されない）');
+  gBusy=false;$('#g1').disabled=$('#g5').disabled=false;setWho();
+}
+$('#g1').onclick=()=>gacha(1);$('#g5').onclick=()=>gacha(5);
+$('#gResult').onclick=e=>{const c=e.target.closest('.card');if(c)showCard(CARDS[c.dataset.id])};
+
+/* ---------- create (no AI: nearest of 1000 templates) ---------- */
+let cFile=null,TPL=null,pending=null;
+const TAGS=[['sa','速攻'],['br','突破'],['df','防御'],['rm','除去'],['dr','ドロー'],['mn','マナ'],['jm','妨害']];
+$('#cfTags').innerHTML=TAGS.map(([k,n])=>`<label><input type="checkbox" value="${k}"><span>${n}</span></label>`).join('');
+const LBL_A=['','守備的','やや守備','バランス','やや攻撃','攻撃的'],LBL_S=['','とても軽い','軽い','ふつう','重い','切り札級'];
+const updV=()=>{$('#vAtk').textContent=LBL_A[$('#cfAtk').value];$('#vStr').textContent=LBL_S[$('#cfStr').value]};
+$('#cfAtk').oninput=$('#cfStr').oninput=updV;updV();
+$('#cfFile').onchange=e=>{cFile=e.target.files[0]||null;if(cFile){const u=URL.createObjectURL(cFile);$('#dropIn').innerHTML=`<img src="${u}" alt="選んだ写真">`;$('#cResult').innerHTML=''}};
+async function loadTpl(){if(TPL)return TPL;const r=await fetch('cards.json');const a=await r.json();
+  TPL=a.map((x,i)=>{const c=norm({name:x[0],civ:x[1],type:'creature',cost:x[2],power:x[3],race:x[4],kw:x[5],eff:x[6],flavor:x[7],rarity:x[8]},'t'+i);c.no=i+1;
+    const k=c.kw,e=c.eff;let at=.5+(k.sa?.25:0)+(k.pa?.2:0)+(k.wb?.1:0)+(/destroy|tap/.test(e)?.15:0)-(k.blocker?.3:0)-(k.na?.15:0)-(/draw|mana|shield|bounce/.test(e)?.1:0)+.15*(c.power/c.cost/1000-1);
+    c.at=Math.max(0,Math.min(1,at));c.st=(c.cost-1)/8;
+    c.tags=new Set([k.sa&&'sa',(k.wb||k.pa)&&'br',(k.blocker||e==='shield1')&&'df',/destroy/.test(e)&&'rm',/draw/.test(e)&&'dr',e==='mana1'&&'mn',/bounce|tap/.test(e)&&'jm'].filter(Boolean));return c});
+  return TPL}
+async function shrink(f){
+  const bm=await createImageBitmap(f);const s=Math.min(1,720/Math.max(bm.width,bm.height));
+  const cv=document.createElement('canvas');cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);const g=cv.getContext('2d');g.drawImage(bm,0,0,cv.width,cv.height);
+  // colour analysis on 32x32
+  const t=document.createElement('canvas');t.width=t.height=32;const tg=t.getContext('2d');tg.drawImage(cv,0,0,32,32);const px=tg.getImageData(0,0,32,32).data;
+  const bins=new Array(12).fill(0);let vs=0,sat=0,hash=7;
+  for(let i=0;i<px.length;i+=4){const r=px[i]/255,gg=px[i+1]/255,b=px[i+2]/255,mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),d=mx-mn,S=mx?d/mx:0;vs+=mx;hash=(hash*31+px[i]+px[i+1]*3+px[i+2]*7)>>>0;
+    if(d>0&&S>.2&&mx>.15){let h=mx===r?((gg-b)/d)%6:mx===gg?(b-r)/d+2:(r-gg)/d+4;h=(h*60+360)%360;bins[Math.floor(h/30)]+=S*mx;sat+=S*mx}}
+  const V=vs/1024;let civ;
+  if(V<.3)civ='dark';else if(sat<60)civ=V>.6?'light':'dark';
+  else{const h=bins.indexOf(Math.max(...bins))*30+15;civ=h<40||h>=330?'fire':h<75?'light':h<165?'nature':h<260?'water':'dark'}
+  const blob=await new Promise((r,j)=>cv.toBlob(b=>b?r(b):j(),'image/jpeg',.86));
+  const k=Math.min(1,320/Math.max(cv.width,cv.height)),sm=document.createElement('canvas');sm.width=Math.round(cv.width*k);sm.height=Math.round(cv.height*k);sm.getContext('2d').drawImage(cv,0,0,sm.width,sm.height);
+  let q=.78,small=sm.toDataURL('image/jpeg',q);while(small.length>150000&&q>.3){q-=.15;small=sm.toDataURL('image/jpeg',q)}
+  return{blob,civ,hash,small};
+}
+function nearest(tpl,a,st,civ,tags,hash){
+  const sc=tpl.map(c=>{let d=3*(c.at-a)**2+3*(c.st-st)**2+(c.civ===civ?0:10);for(const t of tags)if(!c.tags.has(t))d+=.6;return{c,d}}).sort((x,y)=>x.d-y.d);
+  const top=sc.slice(0,8);const off=hash%3;return [top[off],...top.filter((_,i)=>i!==off)].slice(0,3); // photo decides which near card leads
+}
+$('#cfGo').onclick=async()=>{
+  const st=$('#cStatus'),btn=$('#cfGo');
+  if(!cFile){st.textContent='写真を選んでね';return}
+  btn.disabled=true;st.textContent='カードデータと照合中…';
+  let img;try{img=await shrink(cFile)}catch{st.textContent='画像を読めなかった。JPEGかPNGで試してね';btn.disabled=false;return}
+  let tpl;try{tpl=await loadTpl()}catch{st.textContent='カードデータを読み込めなかった';btn.disabled=false;return}
+  const a=($('#cfAtk').value-1)/4,s=($('#cfStr').value-1)/4,civ=$('#cfCiv').value==='auto'?img.civ:$('#cfCiv').value;
+  const tags=[...document.querySelectorAll('#cfTags input:checked')].map(x=>x.value),hint=$('#cfName').value.trim().replace(/[<>]/g,'').slice(0,12);
+  const res=nearest(tpl,a,s,civ,tags,img.hash);const url=URL.createObjectURL(img.blob);
+  pending={img,hint,res};
+  $('#cResult').innerHTML=`<div class="note">写真の色 → <b>${CIV[img.civ].n}</b>${$('#cfCiv').value!=='auto'?'（指定：'+CIV[civ].n+'）':''}。近い順に3枚。</div>`+res.map((r,i)=>{const c={...r.c,img:'',name:(hint?hint+'・':'')+r.c.name};
+    const h=cardHTML(c).replace('<div class="glyph">雀</div>',`<img src="${url}" alt="">`);
+    return `<div class="cand">${h}<div class="match">No.${r.c.no} ・ 一致度 ${Math.round(100/(1+r.d))}%</div><button class="${i?'':'red'}" data-pick="${i}">これにする</button></div>`}).join('');
+  st.textContent='';btn.disabled=false;
+};
+$('#cResult').addEventListener('click',async e=>{const b=e.target.closest('[data-pick]');if(!b||!pending)return;
+  const st=$('#cStatus');
+  if(!FB||!UID){st.textContent='サーバーに接続できていない';return}
+  if(!MYNAME){st.textContent='作者名を入れてね';$('#cfAuthor').focus();return}
+  const {img,hint,res}=pending;const t=res[+b.dataset.pick].c;
+  document.querySelectorAll('[data-pick]').forEach(x=>x.disabled=true);st.textContent='保存中…';
+  const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const row={name:((hint?hint+'・':'')+t.name).slice(0,30),civ:t.civ,type:'creature',cost:t.cost,power:t.power,rarity:t.rarity,race:t.race,kw:{...t.kw},eff:t.eff,flavor:t.flavor,tpl:t.no,hasImg:true,creator:UID,creatorName:MYNAME,createdAt:Date.now()};
+  try{await FB.addCard(id,row,img.small)}catch(e){st.textContent='保存に失敗した（通信か設定を確認）';document.querySelectorAll('[data-pick]').forEach(x=>x.disabled=false);return}
+  IMGC[id]=Promise.resolve(img.small);
+  CARDS[id]=norm(row,id);POOL=Object.values(CARDS);pending=null;
+  if(profReady){PROF.collection[id]=(PROF.collection[id]||0)+1;saveProf()}
+  $('#cResult').innerHTML=cardHTML(CARDS[id],{attr:`data-id="${id}"`})+'<div class="note" style="text-align:center">完成！1枚がコレクションに入った。</div>';
+  st.textContent='';renderAll();
+});
+$('#cResult').onclick=e=>{const c=e.target.closest('.card');if(c)showCard(CARDS[c.dataset.id])};
+function renderAllCards(){
+  if(!$('#create').classList.contains('on'))return;
+  const list=POOL.filter(c=>c.img).sort((a,b)=>b.createdAt-a.createdAt);
+  $('#allCount').textContent=FB?`${list.length}枚`:'';
+  $('#allGrid').innerHTML=list.map(c=>`<div>${cardHTML(c,{attr:`data-id="${esc(c.id)}"`})}<div class="by">作：${esc(c.creatorName||'名無し')}</div></div>`).join('')||'<p class="note">まだ誰も作っていない。最初の1枚をどうぞ。</p>';
+}
+$('#allGrid').onclick=e=>{const c=e.target.closest('.card');if(c)showCard(CARDS[c.dataset.id])};
+
+/* ---------- battle engine ---------- */
+const H=0,CPU=1;let G=null,busy=false,IID=0;
+const who=s=>s===H?'あなた':'相手';
+const inst=d=>({...d,kw:{...d.kw},iid:++IID});
+function mkP(ids){const deck=shuffle(ids.map(id=>inst(CARDS[id])));const shields=deck.splice(0,5),hand=deck.splice(0,5);return{deck,hand,shields,mana:[],bz:[],grave:[]}}
+function cpuDeck(){const civs=shuffle(Object.keys(CIV)).slice(0,2);const av=POOL.filter(c=>civs.includes(c.civ)).map(c=>({c,max:3}));const r=autoBuild(av.length>=14?av:POOL.map(c=>({c,max:3})));let ids=deckIds(r.cards);while(ids.length<40)ids.push(pick(POOL).id);return ids}
+function log(t){G.log.unshift(t);if(G.log.length>60)G.log.pop();const L=$('#log');L.hidden=false;L.innerHTML=G.log.map(x=>`<li>${esc(x)}</li>`).join('')}
+const pw=z=>z.c.power;
+function canPay(s,c){const un=G.p[s].mana.filter(m=>!m.t);return un.length>=c.cost&&un.some(m=>m.c.civ===c.civ)}
+function pay(s,c){const un=G.p[s].mana.filter(m=>!m.t);const f=un.find(m=>m.c.civ===c.civ);f.t=true;let k=c.cost-1;for(const m of un){if(k<=0)break;if(!m.t){m.t=true;k--}}}
+function canAttack(z){return !z.t&&(!z.s||z.c.kw.sa)}
+function end(w,why){if(G.win!=null)return;G.win=w;log(`${why}：${w===H?'あなたの勝ち！':'相手の勝ち…'}`);render();
+  setTimeout(()=>ask(w===H?'勝利！':'敗北…',why,[{l:'もう一度',v:1,red:1},{l:'閉じる',v:0}]).then(v=>{if(v)startGame()}),400)}
+function destroy(z){for(const P of G.p){const i=P.bz.indexOf(z);if(i>=0){P.bz.splice(i,1);P.grave.push(z.c);log(`「${z.c.name}」は破壊された`)}}}
+async function chooseTarget(s,list,title){if(!list.length)return null;if(s===CPU)return list.reduce((a,b)=>pw(b)>pw(a)?b:a);
+  return await ask(title,'対象を選ぶ',list.map(z=>({l:`${z.c.name}（${z.c.power}）`,v:z})))}
+async function resolveEff(s,eff){
+  const me=G.p[s],op=G.p[1-s];
+  switch(eff){
+    case'draw1':case'draw2':{const n=eff==='draw1'?1:2;for(let i=0;i<n&&me.deck.length;i++)me.hand.push(me.deck.shift());log(`${who(s)}は${n}枚引いた`);break}
+    case'mana1':if(me.deck.length){me.mana.push({c:me.deck.shift(),t:false});log(`${who(s)}のマナが1枚増えた`)}break;
+    case'shield1':if(me.deck.length){me.shields.push(me.deck.shift());log(`${who(s)}のシールドが1枚増えた`)}break;
+    case'destroy3':case'destroy5':{const x=eff==='destroy3'?3000:5000;const z=await chooseTarget(s,op.bz.filter(z=>pw(z)<=x),`パワー${x}以下を破壊`);if(z)destroy(z);break}
+    case'bounce':{const z=await chooseTarget(s,op.bz,'手札に戻す');if(z){op.bz.splice(op.bz.indexOf(z),1);op.hand.push(z.c);log(`「${z.c.name}」は手札に戻った`)}break}
+    case'tap':{const z=await chooseTarget(s,op.bz.filter(z=>!z.t),'タップする');if(z){z.t=true;log(`「${z.c.name}」をタップ`)}break}
+    case'tapAll':op.bz.forEach(z=>z.t=true);if(op.bz.length)log(`${who(1-s)}のクリーチャーがすべてタップされた`);break;
+    case'destroyAll':[...G.p[0].bz,...G.p[1].bz].forEach(destroy);break;
+  }
+  render();
+}
+async function putCreature(s,c){G.p[s].bz.push({c,t:false,s:true});log(`${who(s)}は「${c.name}」を召喚`);render();await resolveEff(s,c.eff)}
+async function playCard(s,c){const P=G.p[s];P.hand.splice(P.hand.indexOf(c),1);pay(s,c);
+  if(c.type==='creature')await putCreature(s,c);else{log(`${who(s)}は呪文「${c.name}」を唱えた`);render();await resolveEff(s,c.eff);P.grave.push(c)}render()}
+async function shieldBroken(d,c){const P=G.p[d];
+  if(c.kw.trigger){let use=true;if(d===H)use=await ask('S・トリガー！',`「${c.name}」をタダで使う？`,[{l:'使う',v:true,red:1},{l:'手札に加える',v:false}],cardHTML(c));
+    if(use){log(`S・トリガー「${c.name}」発動！`);if(c.type==='creature')await putCreature(d,c);else{await resolveEff(d,c.eff);P.grave.push(c)}return}}
+  P.hand.push(c);
+}
+async function battle(az,ap,dz){const dp=pw(dz);log(`バトル：「${az.c.name}」${ap} vs 「${dz.c.name}」${dp}`);if(ap>=dp)destroy(dz);if(ap<=dp)destroy(az)}
+function cpuBlock(bl,z,ap,tgt){const D=G.p[CPU];const strong=bl.filter(b=>pw(b)>ap);if(strong.length)return strong[0];
+  if(tgt==='player'&&(D.shields.length<=1||(z.c.kw.wb&&D.shields.length<=2)))return bl.reduce((a,b)=>pw(b)<pw(a)?b:a);return null}
+async function attack(s,z,tgt){const A=G.p[s],D=G.p[1-s];z.t=true;const ap=pw(z)+(z.c.kw.pa||0);
+  log(`${who(s)}の「${z.c.name}」が${tgt==='player'?'プレイヤー':'「'+tgt.c.name+'」'}を攻撃！`);render();
+  const bl=D.bz.filter(b=>!b.t&&b.c.kw.blocker&&b!==tgt);let blk=null;
+  if(bl.length){if(s===CPU)blk=await ask('ブロックする？',`「${z.c.name}」（パワー${ap}）が${tgt==='player'?'あなた':'「'+tgt.c.name+'」'}を攻撃中`,[...bl.map(b=>({l:`「${b.c.name}」（${b.c.power}）でブロック`,v:b})),{l:'ブロックしない',v:null}],cardHTML(z.c));else blk=cpuBlock(bl,z,ap,tgt)}
+  if(blk){blk.t=true;log(`「${blk.c.name}」がブロック！`);await battle(z,ap,blk);render();return}
+  if(tgt!=='player'){if(D.bz.includes(tgt))await battle(z,ap,tgt);render();return}
+  if(!D.shields.length)return end(s,'ダイレクトアタック');
+  const n=Math.min(z.c.kw.wb?2:1,D.shields.length);log(`シールドを${n}枚ブレイク！`);
+  const broken=D.shields.splice(-n,n);for(const c of broken)await shieldBroken(1-s,c);render();
+}
+async function startTurn(s,first){
+  if(G.win!=null)return;G.side=s;G.turn++;G.charged=false;const P=G.p[s];
+  P.mana.forEach(m=>m.t=false);P.bz.forEach(z=>{z.t=false;z.s=false});
+  if(!first){if(!P.deck.length)return end(1-s,`${who(s)}の山札切れ`);P.hand.push(P.deck.shift())}
+  render();
+  if(s===CPU){const g=G;busy=true;await cpuTurn(g);if(G!==g)return;busy=false;if(G.win==null&&G.side===CPU)startTurn(H)}
+}
+function cpuWant(c){const op=G.p[H].bz,me=G.p[CPU].bz;
+  if(c.type==='creature')return true;
+  if(c.eff==='destroy3'||c.eff==='destroy5')return op.some(z=>pw(z)<=(c.eff==='destroy3'?3000:5000));
+  if(c.eff==='bounce'||c.eff==='tap'||c.eff==='tapAll')return op.length>0;
+  if(c.eff==='destroyAll')return op.length>=me.length+2;return true}
+async function cpuTurn(g){const P=G.p[CPU];await sleep(700);if(G!==g)return;
+  if(P.hand.length){const civs=new Set(P.mana.map(m=>m.c.civ));
+    const c=P.hand.reduce((a,b)=>{const sc=x=>(civs.has(x.civ)?0:4)+(x.cost>P.mana.length+3?3:0)-(x.cost<=P.mana.length+1?3:0)+x.cost*.1;return sc(b)>sc(a)?b:a});
+    P.hand.splice(P.hand.indexOf(c),1);P.mana.push({c,t:false});log(`相手は「${c.name}」をマナに置いた`);render();await sleep(600)}
+  for(let g=0;g<10&&G.win==null;g++){const o=P.hand.filter(c=>canPay(CPU,c)&&cpuWant(c)).sort((a,b)=>b.cost-a.cost);if(!o.length)break;await playCard(CPU,o[0]);await sleep(700);if(G!==g)return}
+  for(const z of [...P.bz]){if(G.win!=null)return;if(!P.bz.includes(z)||!canAttack(z))continue;
+    const ap=pw(z)+(z.c.kw.pa||0),op=G.p[H];
+    const tg=op.bz.filter(t=>t.t&&pw(t)<ap);let tgt=tg.length?tg.reduce((a,b)=>pw(b)>pw(a)?b:a):null;
+    if(!tgt){if(z.c.kw.na)continue;const wall=op.bz.filter(b=>!b.t&&b.c.kw.blocker&&pw(b)>=ap);if(wall.length&&op.shields.length&&Math.random()<.6)continue;tgt='player'}
+    await attack(CPU,z,tgt);await sleep(700);if(G!==g)return}
+}
+function startGame(){
+  const v=$('#deckSel').value;const d=PROF.decks.find(x=>x.id===v);
+  const ids=d?deckIds(d.cards):deckIds(PRACTICE);if(ids.length!==40){$('#deckNote').textContent='デッキが40枚ではない';return}
+  $('#modal').classList.remove('on');if(modalRes){const r=modalRes;modalRes=null;r(null)}
+  G={p:[mkP(ids),mkP(cpuDeck())],turn:0,side:0,charged:false,win:null,log:[]};busy=false;
+  $('#intro').hidden=true;$('#board').hidden=false;
+  const f=rnd(0,1);log(`${who(f)}の先攻でスタート`);startTurn(f,true);
+}
+$('#startBtn').onclick=async()=>{if(G&&G.win==null&&!await ask('対戦中のゲームを終了して新しく始める？','',[{l:'始める',v:1,red:1},{l:'やめる',v:0}]))return;startGame()};
+$('#endBtn').onclick=()=>{if(G&&G.win==null&&G.side===H&&!busy)startTurn(CPU)};
+$('#quitBtn').onclick=async()=>{if(G&&G.win==null&&await ask('投了する？','',[{l:'投了',v:1,red:1},{l:'続ける',v:0}]))end(CPU,'投了')};
+function chips(P){return P.mana.map(m=>`<div class="mchip ${m.t?'t':''}" style="--cv:${CIV[m.c.civ].c}" title="${esc(m.c.name)}">${CIV[m.c.civ].n[0]}</div>`).join('')}
+function bzHTML(P,mine){return P.bz.map(z=>cardHTML(z.c,{cls:`mini ${z.t?'tapped':''} ${z.s&&!z.c.kw.sa&&mine?'sick':''} ${mine&&G.side===H&&canAttack(z)&&G.win==null?'ready':''}`,attr:`data-z="${z.c.iid}"`})).join('')}
+function render(){
+  if(!G)return;const me=G.p[H],op=G.p[CPU],myT=G.side===H&&G.win==null;
+  $('#oppMeta').innerHTML=`<span>相手</span><span>手札 <b>${op.hand.length}</b></span><span>山札 <b>${op.deck.length}</b></span><span>墓地 <b>${op.grave.length}</b></span><span style="display:flex;gap:3px;--w:22px">${op.hand.map(()=>'<div class="back">雀</div>').join('')}</span>`;
+  $('#oppSh').innerHTML=op.shields.map(()=>'<div class="back">盾</div>').join('');$('#oppMana').innerHTML=chips(op);
+  $('#oppBz').innerHTML=bzHTML(op,false);$('#myBz').innerHTML=bzHTML(me,true);
+  $('#mySh').innerHTML=me.shields.map(()=>'<div class="back">盾</div>').join('');$('#myMana').innerHTML=chips(me);
+  const un=me.mana.filter(m=>!m.t).length;
+  $('#myMeta').innerHTML=`<span>あなた</span><span>山札 <b>${me.deck.length}</b></span><span>墓地 <b>${me.grave.length}</b></span><span>使えるマナ <b>${un}</b>/${me.mana.length}</span>`;
+  $('#myHand').innerHTML=me.hand.map(c=>cardHTML(c,{cls:myT&&(!G.charged||canPay(H,c))?'':'off',attr:`data-h="${c.iid}"`})).join('');
+  $('#turnLbl').textContent=G.win!=null?(G.win===H?'勝利！':'敗北'):myT?`あなたのターン（${Math.ceil(G.turn/2)}）`:'相手のターン…';$('#turnLbl').classList.toggle('me',myT);
+  $('#endBtn').disabled=!myT||busy;
+  $('#hint').textContent=myT?(G.charged?'カードを使うか、光っているクリーチャーで攻撃':'まず手札を1枚マナに置こう'):'';
+}
+$('#myHand').onclick=async e=>{const el=e.target.closest('.card');if(!el||!G)return;const me=G.p[H];const c=me.hand.find(x=>x.iid==el.dataset.h);if(!c)return;
+  const myT=G.side===H&&G.win==null&&!busy;const opts=[];
+  if(myT&&!G.charged)opts.push({l:'マナゾーンに置く',v:'mana'});
+  if(myT&&canPay(H,c))opts.push({l:c.type==='creature'?`召喚する（コスト${c.cost}）`:`唱える（コスト${c.cost}）`,v:'play',red:1});
+  opts.push({l:'閉じる',v:null});
+  const sub=myT&&!canPay(H,c)?`マナ不足：${CIV[c.civ].n}を含む${c.cost}マナが必要`:'';
+  const v=await ask(c.name,sub,opts,cardHTML(c));if(!v||G.side!==H||busy)return;
+  if(v==='mana'){me.hand.splice(me.hand.indexOf(c),1);me.mana.push({c,t:false});G.charged=true;log(`あなたは「${c.name}」をマナに置いた`);render()}
+  else{busy=true;render();await playCard(H,c);busy=false;render()}
+};
+$('#myBz').onclick=async e=>{const el=e.target.closest('.card');if(!el||!G)return;const me=G.p[H],op=G.p[CPU];const z=me.bz.find(x=>x.c.iid==el.dataset.z);if(!z)return;
+  const ok=G.side===H&&G.win==null&&!busy&&canAttack(z);const opts=[];
+  if(ok){if(!z.c.kw.na)opts.push({l:op.shields.length?`プレイヤーを攻撃（シールド残り${op.shields.length}）`:'とどめを刺す！',v:'player',red:1});
+    op.bz.filter(t=>t.t).forEach(t=>opts.push({l:`「${t.c.name}」（${t.c.power}）を攻撃`,v:t}))}
+  opts.push({l:'閉じる',v:null});
+  const sub=!ok?(z.s&&!z.c.kw.sa?'召喚酔い：次のターンから攻撃できる':z.t?'タップ中':''):(opts.length===1?'攻撃できる相手がいない（タップ中のクリーチャーのみ攻撃可）':'');
+  const v=await ask(z.c.name,sub,opts,cardHTML(z.c));if(!v||busy)return;busy=true;render();await attack(H,z,v);busy=false;render()};
+$('#oppBz').onclick=e=>{const el=e.target.closest('.card');if(!el||!G)return;const z=G.p[CPU].bz.find(x=>x.c.iid==el.dataset.z);if(z)showCard(z.c)};
+
+route();
+}
+</script>
+</body>
+</html>

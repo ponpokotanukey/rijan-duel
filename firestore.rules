@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // みんなのカード：誰でも読める。作成は本人名義のみ。変更・削除は作者だけ
+    match /cards/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.creator == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name','civ','type','cost','power','rarity','race','kw','eff','flavor','tpl','hasImg','creator','creatorName','createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.civ in ['light','water','dark','fire','nature']
+        && request.resource.data.cost is int && request.resource.data.cost >= 1 && request.resource.data.cost <= 10
+        && request.resource.data.power is int && request.resource.data.power >= 0 && request.resource.data.power <= 20000
+        && request.resource.data.rarity in ['C','UC','R','VR','SR'];
+      allow update, delete: if request.auth != null && resource.data.creator == request.auth.uid;
+    }
+
+    // カードの写真（小さく圧縮したJPEG）
+    match /imgs/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.d is string
+        && request.resource.data.d.size() < 200000
+        && request.resource.data.d.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+
+    // 各プレイヤーのコレクションとデッキ：本人だけ
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
