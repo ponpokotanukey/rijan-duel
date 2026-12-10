@@ -15,6 +15,7 @@
 :root{color-scheme:dark;--felt:#0f3d31;--felt2:#0a2e25;--line:#1f5a49;--ivory:#f6efdc;--ink:#f3f0e6;--mut:#a9c3b8;--red:#e23b2e;--gold:#f0c24b}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+html{background:var(--felt2)}
 body{margin:0;background:radial-gradient(ellipse at 50% 0,#155443 0,var(--felt) 45%,var(--felt2) 100%) fixed;color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2,.dg{font-family:"Dela Gothic One",sans-serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
 button,select,input{font:inherit;font-size:16px}
@@ -43,7 +44,7 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
 <div class="wrap">
 <header>
   <div class="logo"><div class="tile">中</div><h1>理雀デュエル</h1></div>
-  <nav><a href="#battle">バトル</a><a href="#gacha">ガチャ</a><a href="#create">カード作成</a><a href="#deck">コレクション・デッキ</a></nav>
+  <nav><a href="#rules">遊び方</a><a href="#battle">バトル</a><a href="#gacha">ガチャ</a><a href="#create">カード作成</a><a href="#deck">コレクション・デッキ</a></nav>
   <div id="who">接続中…</div><button class="ghost" id="gLink" hidden style="min-height:36px;padding:4px 12px;font-size:13px">Googleで引き継ぎ</button>
 </header>
 
@@ -75,6 +76,71 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
 @media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}}
 </style>
 
+<!-- ===== RULES ===== -->
+<section id="rules">
+<style>
+.rl{display:grid;gap:28px;max-width:980px}
+.rl h2{font-size:clamp(28px,4vw,42px)}
+.rl h3{font:22px "Dela Gothic One";margin:0 0 10px}
+.win{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;background:var(--red);color:#fff;border-radius:16px;padding:18px 22px}
+.win .big{font:44px/1 "Dela Gothic One"}
+.win p{margin:0;font-size:17px}
+.mapb{display:grid;gap:6px;background:rgba(0,0,0,.2);border:1.5px solid var(--line);border-radius:14px;padding:12px}
+.mapb .z{border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;border:1.5px dashed var(--line)}
+.mapb .z b{display:block;font-size:15px;color:var(--ivory)}
+.mapb .opp{opacity:.55;text-align:center}
+.mapb .r2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mapb .bz2{background:rgba(255,255,255,.05);border-style:solid}
+.mapb .sh{background:rgba(226,59,46,.18);border-color:#7d2a22}
+.mapb .mn{background:rgba(240,194,75,.12);border-color:#6b5a22}
+.mapb .hd{background:rgba(246,239,220,.1)}
+.flow{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:f}
+.flow li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;background:rgba(0,0,0,.18);border-radius:12px;padding:12px 14px}
+.flow li::before{counter-increment:f;content:counter(f);width:44px;height:44px;border-radius:50%;background:var(--ivory);color:#1a1a1a;display:grid;place-items:center;font:20px "Dela Gothic One"}
+.flow li>div>b{display:block;font-size:17px}.flow span b{color:var(--ink)}.flow span{color:var(--mut);font-size:15px}
+.anat{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;align-items:center}
+.anat .card{--w:200px;cursor:default}
+.anat ol{margin:0;padding-left:1.3em;display:grid;gap:6px}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.gl div{background:rgba(0,0,0,.18);border-radius:12px;padding:12px 14px;font-size:15px}
+.gl b{display:block;color:var(--gold);font-size:16px}
+.tips{margin:0;padding-left:1.2em;display:grid;gap:6px}
+@media(max-width:640px){.anat{grid-template-columns:1fr;justify-items:center}.win{grid-template-columns:1fr}}
+</style>
+<div class="rl">
+  <h2>3分でわかる遊び方</h2>
+  <div class="win"><div class="big">勝ち</div><p>相手の<b>シールド5枚をすべて割り</b>、さらに<b>もう1回プレイヤーに攻撃</b>を通せば勝ち。<br>自分の山札が引けなくなったら負け。</p></div>
+
+  <div><h3>盤面</h3>
+  <div class="mapb">
+    <div class="z opp">（上半分は相手の盤面。並びは自分と同じ）</div>
+    <div class="z bz2"><b>バトルゾーン</b>召喚したクリーチャーが並ぶ場所。ここから攻撃する。</div>
+    <div class="r2"><div class="z sh"><b>シールド（5枚）</b>自分の命。0枚の状態で攻撃を受けると負け。</div><div class="z mn"><b>マナゾーン</b>カードを使うためのお金。手札から置いて増やす。</div></div>
+    <div class="z hd"><b>手札</b>ここからマナに置いたり、クリーチャーを召喚・呪文を唱えたりする。</div>
+  </div></div>
+
+  <div><h3>1ターンの流れ</h3>
+  <ol class="flow">
+    <li><div><b>ドロー（自動）</b><span>山札から1枚引き、タップしていたカードが全部起き上がる。先攻の1ターン目だけは引かない。</span></div></li>
+    <li><div><b>マナを置く（1ターンに1枚まで）</b><span>手札のカードをクリック →「マナゾーンに置く」。置いたカードは使えなくなる代わりに、毎ターン使えるマナが1つ増える。</span></div></li>
+    <li><div><b>カードを使う</b><span>手札をクリック →「召喚する／唱える」。左上の数字（コスト）の分だけマナを使う。そのうち1枚は<b>カードと同じ色（文明）</b>のマナが必要。使えないカードは暗く表示される。</span></div></li>
+    <li><div><b>攻撃する</b><span>金色に光っているクリーチャーをクリック → 攻撃先を選ぶ。相手プレイヤー（シールドを割る）か、<b>横向き（タップ中）</b>の相手クリーチャーを攻撃できる。召喚したターンは攻撃できない。</span></div></li>
+    <li><div><b>ターン終了</b><span>「ターン終了」ボタンを押すと相手のターン。相手が攻撃してきたら、ブロックするか聞かれる。</span></div></li>
+  </ol></div>
+
+  <div><h3>カードの見かた</h3>
+  <div class="anat"><div id="anatCard"></div>
+  <ol><li><b>左上の数字＝コスト</b>：使うのに必要なマナの数</li><li><b>枠の色＝文明</b>：光・水・闇・火・自然。マナにも同じ色が1枚必要</li><li><b>左下の数字＝パワー</b>：バトルの強さ。大きいほうが勝ち、同じなら両方破壊</li><li><b>白い枠＝能力</b>：下の用語集を参照</li><li><b>右下＝レアリティ</b>：C＜UC＜R＜VR＜SR</li></ol></div></div>
+
+  <div><h3>用語集</h3>
+  <div class="gl" id="gloss"></div></div>
+
+  <div><h3>はじめのコツ</h3>
+  <ul class="tips"><li>最初の数ターンは<b>毎ターン必ずマナを置く</b>。強いカードはコストが重い。</li><li>相手のクリーチャーは<b>タップ中（攻撃した直後）しか攻撃できない</b>。基本はシールドを狙う。</li><li>シールドを割られると相手の手札が増える。S・トリガーで逆転されることもある。</li><li>カードは<b>クリックすると大きく表示</b>され、能力の説明も見られる。</li></ul>
+  <p style="margin-top:16px"><a href="#battle"><button class="red">さっそく練習デッキで対戦する</button></a></p></div>
+</div>
+</section>
+
 <!-- ===== BATTLE ===== -->
 <section id="battle">
 <style>
@@ -92,6 +158,11 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
 .card.tapped{transform:rotate(90deg) scale(.72)}
 .card.sick::after{content:"召喚酔い";position:absolute;inset:auto 0 30% 0;text-align:center;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 0}
 .card.ready{outline:3px solid var(--gold);outline-offset:2px}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:4px;flex-wrap:wrap;counter-reset:s}
+.steps li{flex:1 1 90px;text-align:center;font-size:13px;padding:6px 4px;border-radius:999px;background:rgba(0,0,0,.25);color:var(--mut)}
+.steps li::before{counter-increment:s;content:counter(s) '. '}
+.steps li.on{background:var(--gold);color:#1a1a1a;font-weight:900}.steps li.done{color:var(--ink);opacity:.7}
+#hint{font-size:15px;color:var(--ink);font-weight:700}
 .mid{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0;border-block:1px solid var(--line)}
 .turn{font:20px "Dela Gothic One"}.turn.me{color:var(--gold)}
 .meta{font-size:14px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
@@ -112,7 +183,7 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
 <div id="boardWrap">
   <div class="board empty-board" id="intro">
     <h2>卓につけ。シールドを割れ。</h2>
-    <p class="note">デッキを選んで「対戦開始」。カードがまだ無ければ練習デッキで遊べる。</p>
+    <p class="note">デッキを選んで「対戦開始」。カードがまだ無ければ練習デッキで遊べる。初めてなら<a href="#rules" style="color:var(--gold)">遊び方</a>を先に。</p>
     <div class="rules">
       <p><b>準備</b>：40枚デッキ。シールド5枚・手札5枚で開始。先攻1ターン目はドローなし。</p>
       <p><b>マナ</b>：毎ターン手札から1枚までマナゾーンへ。コスト分タップし、うち1枚はそのカードと同じ文明が必要。</p>
@@ -124,6 +195,7 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
     <div class="meta" id="oppMeta"></div>
     <div class="row"><span class="zone-lbl">相手<br>シールド</span><div class="shields" id="oppSh"></div><div class="mana" id="oppMana"></div></div>
     <div class="row bz" id="oppBz"></div>
+    <ol class="steps" id="steps"><li>ドロー</li><li>マナを置く</li><li>カードを使う</li><li>攻撃</li><li>ターン終了</li></ol>
     <div class="mid"><span class="turn" id="turnLbl"></span><button class="red" id="endBtn">ターン終了</button><button class="ghost" id="quitBtn">投了</button><span class="note" id="hint"></span></div>
     <div class="row bz" id="myBz"></div>
     <div class="row"><span class="zone-lbl">自分<br>シールド</span><div class="shields" id="mySh"></div><div class="mana" id="myMana"></div></div>
@@ -252,7 +324,9 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
 #modal.on{display:grid}
 .mbox{background:#0d3328;border:1.5px solid var(--line);border-radius:16px;padding:20px;max-width:560px;width:100%;max-height:92vh;overflow:auto;display:grid;gap:12px}
 .mbox h3{font:22px "Dela Gothic One";margin:0}
-.mprev{display:flex;justify-content:center}.mprev .card{--w:min(240px,60vw);cursor:default}
+.mprev{display:flex;flex-direction:column;align-items:center;gap:10px}
+.khelp{list-style:none;margin:0;padding:10px 12px;background:rgba(0,0,0,.25);border-radius:10px;font-size:14px;display:grid;gap:6px;width:100%}
+.khelp b{color:var(--gold);margin-right:6px}.mprev .card{--w:min(240px,60vw);cursor:default}
 .mopts{display:grid;gap:8px}
 </style>
 <div id="modal" role="dialog" aria-modal="true"><div class="mbox"><h3 id="mT"></h3><div class="note" id="mS"></div><div class="mprev" id="mP"></div><div class="mopts" id="mO"></div></div></div>
@@ -311,6 +385,10 @@ function norm(d,id){ // untrusted db row -> card
 }
 const kwList=c=>{const k=c.kw,o=[];if(k.blocker)o.push('ブロッカー');if(k.sa)o.push('スピードアタッカー');if(k.pa)o.push('パワーアタッカー+'+k.pa);if(k.wb)o.push('W・ブレイカー');if(k.trigger)o.push('S・トリガー');if(k.na)o.push('相手プレイヤーを攻撃できない');return o};
 const effText=c=>!c.eff||c.eff==='none'?'':(c.type==='creature'?'出た時：':'')+EFFS[c.eff];
+const GLOSS={'ブロッカー':'相手が攻撃してきたとき、このクリーチャーをタップして代わりに攻撃を受け止められる（バトルになる）。','スピードアタッカー':'召喚したターンからすぐ攻撃できる（召喚酔いしない）。','パワーアタッカー':'攻撃するときだけパワーが＋の分だけ上がる。','W・ブレイカー':'プレイヤーを攻撃すると、シールドを2枚割る。','S・トリガー':'シールドから手札に来たとき、マナを払わずにその場でタダで使える。','相手プレイヤーを攻撃できない':'クリーチャーへの攻撃とブロックはできるが、シールドは割れない。','出た時':'クリーチャーがバトルゾーンに出た瞬間に、書かれた効果が1回起きる。','呪文':'使うと効果が起きて、すぐ墓地へ行くカード。バトルゾーンには残らない。','召喚酔い':'召喚したターンはそのクリーチャーで攻撃できない状態。次の自分のターンから攻撃できる。','タップ':'カードを横向きにすること。攻撃したクリーチャーや、使ったマナはタップされる。自分のターンの最初に起き上がる。','文明':'光・水・闇・火・自然の5色。カードを使うとき、マナに同じ文明が1枚以上必要。','バトル':'パワーが大きいほうが勝ち、負けたほうは破壊（墓地へ）。同じパワーなら両方破壊。'};
+const helpHTML=c=>{const ks=kwList(c).map(k=>k.startsWith('パワーアタッカー')?'パワーアタッカー':k);if(c.eff&&c.eff!=='none'&&c.type==='creature')ks.push('出た時');if(c.type==='spell')ks.push('呪文');
+  return ks.length?`<ul class="khelp">${ks.map(k=>`<li><b>${esc(k)}</b>${esc(GLOSS[k]||'')}</li>`).join('')}</ul>`:''};
+const cardPrev=c=>cardHTML(c)+helpHTML(c);
 function cardHTML(c,o={}){
   const cv=CIV[c.civ];
   const art=c.img?`<img data-img="${c.img}" alt="">`:`<div class="glyph">${esc(c.glyph||'雀')}</div>`;
@@ -329,7 +407,7 @@ function ask(title,sub,opts,prev){return new Promise(res=>{
   $('#mO').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#modal').classList.remove('on');const r=modalRes;modalRes=null;r(opts[+b.dataset.i].v)};
   $('#modal').classList.add('on');$('#mO button')?.focus();
 })}
-const showCard=c=>ask(c.name,'',[{l:'閉じる',v:null}],cardHTML(c));
+const showCard=c=>ask(c.name,'',[{l:'閉じる',v:null}],cardPrev(c));
 
 /* ---------- backend (Firebase) ---------- */
 let FB=null,UID=null,connErr=false;
@@ -386,13 +464,15 @@ $('#gLink').onclick=async()=>{
   catch(e){ask('引き継ぎできなかった',e.code==='auth/operation-not-allowed'?'FirebaseでGoogleログインが有効になっていない':e.code==='auth/unauthorized-domain'?'このサイトのドメインがFirebaseの承認済みドメインに入っていない':'ポップアップが閉じられたか、通信エラー',[{l:'閉じる',v:0}])}
 };
 /* ---------- routing ---------- */
-const TABS=['battle','gacha','create','deck'];
-function route(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:'battle';
+const TABS=['rules','battle','gacha','create','deck'];
+function route(){const h=location.hash.slice(1);let seen=false;try{seen=!!localStorage.getItem('rj-seen');localStorage.setItem('rj-seen','1')}catch{}
+  const t=TABS.includes(h)?h:(seen?'battle':'rules');
   TABS.forEach(x=>{$('#'+x).classList.toggle('on',x===t);const a=document.querySelector(`nav a[href="#${x}"]`);a.toggleAttribute('aria-current',x===t);if(x===t)a.setAttribute('aria-current','page')});
   renderAll();}
 addEventListener('hashchange',route);
 
-function renderAll(){renderDeckSel();renderGachaInfo();renderAllCards();renderCollection();renderDeck()}
+function renderRules(){if(!$('#rules').classList.contains('on'))return;$('#anatCard').innerHTML=cardHTML(CARDS.b15);$('#gloss').innerHTML=Object.entries(GLOSS).map(([k,v])=>`<div><b>${esc(k)}</b>${esc(v)}</div>`).join('')}
+function renderAll(){renderRules();renderDeckSel();renderGachaInfo();renderAllCards();renderCollection();renderDeck()}
 
 /* ---------- decks / collection ---------- */
 const PRACTICE=(()=>{const o={};BUILTIN.slice(0,20).forEach(c=>o[c.id]=2);return o})();
@@ -579,7 +659,7 @@ async function putCreature(s,c){G.p[s].bz.push({c,t:false,s:true});log(`${who(s)
 async function playCard(s,c){const P=G.p[s];P.hand.splice(P.hand.indexOf(c),1);pay(s,c);
   if(c.type==='creature')await putCreature(s,c);else{log(`${who(s)}は呪文「${c.name}」を唱えた`);render();await resolveEff(s,c.eff);P.grave.push(c)}render()}
 async function shieldBroken(d,c){const P=G.p[d];
-  if(c.kw.trigger){let use=true;if(d===H)use=await ask('S・トリガー！',`「${c.name}」をタダで使う？`,[{l:'使う',v:true,red:1},{l:'手札に加える',v:false}],cardHTML(c));
+  if(c.kw.trigger){let use=true;if(d===H)use=await ask('S・トリガー！',`「${c.name}」をタダで使う？`,[{l:'使う',v:true,red:1},{l:'手札に加える',v:false}],cardPrev(c));
     if(use){log(`S・トリガー「${c.name}」発動！`);if(c.type==='creature')await putCreature(d,c);else{await resolveEff(d,c.eff);P.grave.push(c)}return}}
   P.hand.push(c);
 }
@@ -589,7 +669,7 @@ function cpuBlock(bl,z,ap,tgt){const D=G.p[CPU];const strong=bl.filter(b=>pw(b)>
 async function attack(s,z,tgt){const A=G.p[s],D=G.p[1-s];z.t=true;const ap=pw(z)+(z.c.kw.pa||0);
   log(`${who(s)}の「${z.c.name}」が${tgt==='player'?'プレイヤー':'「'+tgt.c.name+'」'}を攻撃！`);render();
   const bl=D.bz.filter(b=>!b.t&&b.c.kw.blocker&&b!==tgt);let blk=null;
-  if(bl.length){if(s===CPU)blk=await ask('ブロックする？',`「${z.c.name}」（パワー${ap}）が${tgt==='player'?'あなた':'「'+tgt.c.name+'」'}を攻撃中`,[...bl.map(b=>({l:`「${b.c.name}」（${b.c.power}）でブロック`,v:b})),{l:'ブロックしない',v:null}],cardHTML(z.c));else blk=cpuBlock(bl,z,ap,tgt)}
+  if(bl.length){if(s===CPU)blk=await ask('ブロックする？',`「${z.c.name}」（パワー${ap}）が${tgt==='player'?'あなた':'「'+tgt.c.name+'」'}を攻撃中`,[...bl.map(b=>({l:`「${b.c.name}」（${b.c.power}）でブロック`,v:b})),{l:'ブロックしない',v:null}],cardPrev(z.c));else blk=cpuBlock(bl,z,ap,tgt)}
   if(blk){blk.t=true;log(`「${blk.c.name}」がブロック！`);await battle(z,ap,blk);render();return}
   if(tgt!=='player'){if(D.bz.includes(tgt))await battle(z,ap,tgt);render();return}
   if(!D.shields.length)return end(s,'ダイレクトアタック');
@@ -643,7 +723,15 @@ function render(){
   $('#myHand').innerHTML=me.hand.map(c=>cardHTML(c,{cls:myT&&(!G.charged||canPay(H,c))?'':'off',attr:`data-h="${c.iid}"`})).join('');
   $('#turnLbl').textContent=G.win!=null?(G.win===H?'勝利！':'敗北'):myT?`あなたのターン（${Math.ceil(G.turn/2)}）`:'相手のターン…';$('#turnLbl').classList.toggle('me',myT);
   $('#endBtn').disabled=!myT||busy;
-  $('#hint').textContent=myT?(G.charged?'カードを使うか、光っているクリーチャーで攻撃':'まず手札を1枚マナに置こう'):'';
+  let step=-1,hint='';
+  if(myT&&!busy){const playable=me.hand.some(c=>canPay(H,c)),atk=me.bz.some(canAttack);
+    if(!G.charged&&me.hand.length){step=1;hint='手札をクリックして「マナゾーンに置く」（1ターンに1枚）'}
+    else if(playable){step=2;hint='明るく表示された手札をクリックして召喚・呪文'}
+    else if(atk){step=3;hint='金色に光るクリーチャーをクリックして攻撃'}
+    else{step=4;hint='やることは終わり。「ターン終了」を押そう'}}
+  else if(G.win==null)hint='相手のターン。攻撃されたらブロックするか聞かれる';
+  [...$('#steps').children].forEach((li,i)=>{li.classList.toggle('on',i===step);li.classList.toggle('done',step>=0&&i<step)});
+  $('#hint').textContent=hint;
 }
 $('#myHand').onclick=async e=>{const el=e.target.closest('.card');if(!el||!G)return;const me=G.p[H];const c=me.hand.find(x=>x.iid==el.dataset.h);if(!c)return;
   const myT=G.side===H&&G.win==null&&!busy;const opts=[];
@@ -651,7 +739,7 @@ $('#myHand').onclick=async e=>{const el=e.target.closest('.card');if(!el||!G)ret
   if(myT&&canPay(H,c))opts.push({l:c.type==='creature'?`召喚する（コスト${c.cost}）`:`唱える（コスト${c.cost}）`,v:'play',red:1});
   opts.push({l:'閉じる',v:null});
   const sub=myT&&!canPay(H,c)?`マナ不足：${CIV[c.civ].n}を含む${c.cost}マナが必要`:'';
-  const v=await ask(c.name,sub,opts,cardHTML(c));if(!v||G.side!==H||busy)return;
+  const v=await ask(c.name,sub,opts,cardPrev(c));if(!v||G.side!==H||busy)return;
   if(v==='mana'){me.hand.splice(me.hand.indexOf(c),1);me.mana.push({c,t:false});G.charged=true;log(`あなたは「${c.name}」をマナに置いた`);render()}
   else{busy=true;render();await playCard(H,c);busy=false;render()}
 };
@@ -661,7 +749,7 @@ $('#myBz').onclick=async e=>{const el=e.target.closest('.card');if(!el||!G)retur
     op.bz.filter(t=>t.t).forEach(t=>opts.push({l:`「${t.c.name}」（${t.c.power}）を攻撃`,v:t}))}
   opts.push({l:'閉じる',v:null});
   const sub=!ok?(z.s&&!z.c.kw.sa?'召喚酔い：次のターンから攻撃できる':z.t?'タップ中':''):(opts.length===1?'攻撃できる相手がいない（タップ中のクリーチャーのみ攻撃可）':'');
-  const v=await ask(z.c.name,sub,opts,cardHTML(z.c));if(!v||busy)return;busy=true;render();await attack(H,z,v);busy=false;render()};
+  const v=await ask(z.c.name,sub,opts,cardPrev(z.c));if(!v||busy)return;busy=true;render();await attack(H,z,v);busy=false;render()};
 $('#oppBz').onclick=e=>{const el=e.target.closest('.card');if(!el||!G)return;const z=G.p[CPU].bz.find(x=>x.c.iid==el.dataset.z);if(z)showCard(z.c)};
 
 route();
