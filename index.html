@@ -673,7 +673,7 @@ $('#cfGo').onclick=async()=>{
   const tags=[...document.querySelectorAll('#cfTags input:checked')].map(x=>x.value),hint=$('#cfName').value.trim().replace(/[<>]/g,'').slice(0,20);
   const res=nearest(tpl,a,s,civ,tags,img.hash);const url=URL.createObjectURL(img.blob);
   pending={img,hint,res};
-  $('#cResult').innerHTML=`<div class="note">写真の色 → <b>${CIV[img.civ].n}</b>${$('#cfCiv').value!=='auto'?'（指定：'+CIV[civ].n+'）':''}。近い順に3枚。</div>`+res.map((r,i)=>{const c={...r.c,img:'',name:hint||r.c.name};
+  $('#cResult').innerHTML=`<div class="note">写真の色 → <b>${CIV[img.civ].n}</b>${$('#cfCiv').value!=='auto'?'（指定：'+CIV[civ].n+'）':''}。近い順に3枚。</div>`+res.map((r,i)=>{const c={...r.c,img:'',glyph:'雀',name:hint||r.c.name};
     const h=cardHTML(c).replace('<div class="glyph">雀</div>',`<img src="${url}" alt="">`);
     return `<div class="cand">${h}<div class="match">No.${r.c.no} ・ 一致度 ${Math.round(100/(1+r.d))}%</div><button class="${i?'':'red'}" data-pick="${i}">これにする</button></div>`}).join('');
   st.textContent='';btn.disabled=false;
