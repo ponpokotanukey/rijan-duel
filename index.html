@@ -361,8 +361,8 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const RAR=['C','UC','R','VR','SR'];
 const CIV={light:{n:'光',c:'#d9a514'},water:{n:'水',c:'#2b7de9'},dark:{n:'闇',c:'#5b3a8c'},fire:{n:'火',c:'#e0452b'},nature:{n:'自然',c:'#2e9e52'}};
-const EFFS={none:'',draw1:'カードを1枚引く。',draw2:'カードを2枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',destroy3:'相手のパワー3000以下のクリーチャーを1体破壊する。',destroy5:'相手のパワー5000以下のクリーチャーを1体破壊する。',bounce:'相手のクリーチャーを1体、手札に戻す。',tap:'相手のクリーチャーを1体タップする。',tapAll:'相手のクリーチャーをすべてタップする。',destroyAll:'バトルゾーンのクリーチャーをすべて破壊する。',destroyAny:'相手のクリーチャーを1体破壊する。',discard:'相手の手札をランダムに1枚捨てさせる。',regrow:'自分の墓地からクリーチャーを1体手札に戻す。',toMana:'相手のクリーチャーを1体、相手のマナゾーンに置く。',search:'山札からクリーチャーを1枚選んで手札に加え、山札をシャッフルする。',mana2:'山札の上から2枚をマナゾーンに置く。',destroyBlocker:'相手のブロッカーを1体破壊する。',shieldBreak:'相手のシールドを1枚ブレイクする。',manaRecover:'自分のマナゾーンからカードを1枚手札に戻す。',shield2:'山札の上から2枚をシールドに追加する。',manaBurn:'相手のマナゾーンからカードを1枚選び、墓地に置く。',manaBurn2:'相手のマナゾーンからカードを2枚選び、墓地に置く。',freeze:'相手のクリーチャーを1体選ぶ。次の相手のターン、そのクリーチャーは攻撃できない。',freezeAll:'次の相手のターン、相手のクリーチャーはすべて攻撃できない。',sweep2000:'相手のパワー2000以下のクリーチャーをすべて破壊する。',sweep3000:'相手のパワー3000以下のクリーチャーをすべて破壊する。',sweepAll1500:'パワー1500以下のクリーチャーをすべて破壊する（自分のも）。',bounceAll:'相手のクリーチャーをすべて手札に戻す。',shieldBurn:'相手のシールドを1枚選び、ブレイクせずに墓地に置く。',reanimate:'自分の墓地からコスト6以下のクリーチャーを1体バトルゾーンに出す。',manaSummon:'自分のマナゾーンからコスト4以下のクリーチャーを1体バトルゾーンに出す。',powerUpAll:'このターン、自分のクリーチャーすべてのパワー+3000。',destroyTapped:'相手のタップしているクリーチャーをすべて破壊する。',discard2:'相手の手札をランダムに2枚捨てさせる。'};
-const AEFF=['draw1','tap','destroy3','discard','mana1','bounce','destroyBlocker','manaBurn','freeze'],DEFF={toShield:'このクリーチャーをシールドに加える。',manaBurn:'相手のマナゾーンからランダムに1枚を墓地に置く。',draw1:'カードを1枚引く。',draw2:'カードを2枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',toHand:'このクリーチャーを手札に戻す。',discard:'相手の手札をランダムに1枚捨てさせる。'};
+const EFFS={none:'',draw1:'カードを1枚引く。',draw2:'カードを2枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',destroy3:'相手のパワー3000以下のクリーチャーを1体破壊する。',destroy5:'相手のパワー5000以下のクリーチャーを1体破壊する。',bounce:'相手のクリーチャーを1体、手札に戻す。',tap:'相手のクリーチャーを1体タップする。',tapAll:'相手のクリーチャーをすべてタップする。',destroyAll:'バトルゾーンのクリーチャーをすべて破壊する。',destroyAny:'相手のクリーチャーを1体破壊する。',discard:'相手の手札をランダムに1枚捨てさせる。',regrow:'自分の墓地からクリーチャーを1体手札に戻す。',toMana:'相手のクリーチャーを1体、相手のマナゾーンに置く。',search:'山札からクリーチャーを1枚選んで手札に加え、山札をシャッフルする。',mana2:'山札の上から2枚をマナゾーンに置く。',destroyBlocker:'相手のブロッカーを1体破壊する。',shieldBreak:'相手のシールドを1枚ブレイクする。',manaRecover:'自分のマナゾーンからカードを1枚手札に戻す。',shield2:'山札の上から2枚をシールドに追加する。',manaBurn:'相手のマナゾーンからカードを1枚選び、墓地に置く。',manaBurn2:'相手のマナゾーンからカードを2枚選び、墓地に置く。',freeze:'相手のクリーチャーを1体選ぶ。次の相手のターン、そのクリーチャーは攻撃できない。',freezeAll:'次の相手のターン、相手のクリーチャーはすべて攻撃できない。',sweep2000:'相手のパワー2000以下のクリーチャーをすべて破壊する。',sweep3000:'相手のパワー3000以下のクリーチャーをすべて破壊する。',sweepAll1500:'パワー1500以下のクリーチャーをすべて破壊する（自分のも）。',bounceAll:'相手のクリーチャーをすべて手札に戻す。',shieldBurn:'相手のシールドを1枚選び、ブレイクせずに墓地に置く。',reanimate:'自分の墓地からコスト6以下のクリーチャーを1体バトルゾーンに出す。',manaSummon:'自分のマナゾーンからコスト4以下のクリーチャーを1体バトルゾーンに出す。',powerUpAll:'このターン、自分のクリーチャーすべてのパワー+3000。',destroyTapped:'相手のタップしているクリーチャーをすべて破壊する。',discard2:'相手の手札をランダムに2枚捨てさせる。',sweepCost3:'相手のコスト3以下のクリーチャーをすべて破壊する。',sweepAll2000:'パワー2000以下のクリーチャーをすべて破壊する（自分のも）。'};
+const AEFF=['draw1','tap','destroy3','discard','mana1','bounce','destroyBlocker','manaBurn','freeze','sweep2000'],DEFF={toShield:'このクリーチャーをシールドに加える。',manaBurn:'相手のマナゾーンからランダムに1枚を墓地に置く。',draw1:'カードを1枚引く。',draw2:'カードを2枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',toHand:'このクリーチャーを手札に戻す。',discard:'相手の手札をランダムに1枚捨てさせる。'};
 const RACES={light:['雀天使','ガーディアン'],water:['リキッド雀士','サイバーロード'],dark:['雀鬼','デーモン・コマンド'],fire:['ドラゴン雀士','アーマード・ドラゴン'],nature:['ビーストフォーク','ツモ獣']};
 
 /* ---------- card data ---------- */
@@ -712,7 +712,7 @@ const isRemote=s=>MODE==='online'&&s!==ME;
 const inst=d=>({...d,kw:{...d.kw},iid:++IID});
 const cardOf=id=>CARDS[id]||TPLMAP[id];
 function mkP(ids){const deck=shuffle(ids.filter(cardOf).map(id=>inst(cardOf(id))));const shields=deck.splice(0,5),hand=deck.splice(0,5);return{deck,hand,shields,mana:[],bz:[],grave:[]}}
-const EVAL={bounceAll:3.5,shieldBurn:1.5,reanimate:2.5,manaSummon:2,powerUpAll:2,destroyTapped:2.5,discard2:2,shield2:2.2,manaBurn:1.5,manaBurn2:2.8,freeze:.8,freezeAll:2,sweep2000:2.5,sweep3000:3.5,sweepAll1500:1.5,draw1:1,draw2:2,mana1:1,mana2:2,shield1:1.2,tap:.7,tapAll:2,destroy3:1.5,destroy5:2.5,destroyAny:3,destroyAll:2,bounce:1.5,discard:1,regrow:1,toMana:2.5,search:1.2,destroyBlocker:1.2,shieldBreak:1.5,manaRecover:.7};
+const EVAL={sweepCost3:3,sweepAll2000:2,bounceAll:3.5,shieldBurn:1.5,reanimate:2.5,manaSummon:2,powerUpAll:2,destroyTapped:2.5,discard2:2,shield2:2.2,manaBurn:1.5,manaBurn2:2.8,freeze:.8,freezeAll:2,sweep2000:2.5,sweep3000:3.5,sweepAll1500:1.5,draw1:1,draw2:2,mana1:1,mana2:2,shield1:1.2,tap:.7,tapAll:2,destroy3:1.5,destroy5:2.5,destroyAny:3,destroyAll:2,bounce:1.5,discard:1,regrow:1,toMana:2.5,search:1.2,destroyBlocker:1.2,shieldBreak:1.5,manaRecover:.7};
 function cardVal(c){const k=c.kw;let v=(c.type==='creature'?c.power/1000:0)+(EVAL[c.eff]||0)+(k.sa?1:0)+(k.mf?.6:0)+(k.unb?1:0)+(k.au?.8:0)+(k.slayer?1.2:0)+(k.trigger?1:0)+(k.trap?1:0)+(k.world?3:0)+(k.vig?.8:0)+(k.blocker?.5:0)+(k.wb?1:0)+(k.tb?2:0)+(k.ae?1:0)+(k.de?.6:0)+(k.pa||0)/2000-(k.na?.8:0);return v}
 const threat=z=>pw(z)/1000+(z.c.kw.tb?3:z.c.kw.wb?1.5:0)+(z.c.kw.blocker?.8:0)+(z.c.kw.unb?1:0)+(z.c.kw.slayer?1:0)+(z.c.kw.ae?.8:0)+(z.t?0:.3);
 const BOSS=[
@@ -888,6 +888,8 @@ async function resolveEff(s,eff){
     case'freeze':{const z=await chooseTarget(s,op.bz.filter(z=>!z.c.kw.na),'攻撃できなくする');if(z){z.frz=G.side===s?G.turn+1:G.turn+2;log(`「${z.c.name}」は次のターン攻撃できない`)}break}
     case'freezeAll':{const f=G.side===s?G.turn+1:G.turn+2;op.bz.forEach(z=>z.frz=f);if(op.bz.length)log(`${who(1-s)}のクリーチャーは次のターン攻撃できない`);break}
     case'sweep2000':case'sweep3000':{const x=eff==='sweep2000'?2000:3000;const ks=op.bz.filter(z=>pw(z)<=x);if(ks.length)log(`パワー${x}以下を一掃！`);ks.forEach(destroy);break}
+    case'sweepCost3':{const ks=op.bz.filter(z=>z.c.cost<=3);if(ks.length)log('コスト3以下を一掃！');ks.forEach(destroy);break}
+    case'sweepAll2000':{const ks=[...me.bz,...op.bz].filter(z=>pw(z)<=2000);if(ks.length)log('パワー2000以下を一掃！');ks.forEach(destroy);break}
     case'sweepAll1500':{const ks=[...me.bz,...op.bz].filter(z=>pw(z)<=1500);if(ks.length)log('パワー1500以下を一掃！');ks.forEach(destroy);break}
     case'bounceAll':{const zs=[...op.bz];zs.forEach(z=>{leaveBz(op,z);op.hand.push(z.c)});if(zs.length)log(`${who(1-s)}のクリーチャーがすべて手札に戻った`);break}
     case'shieldBurn':if(op.shields.length){const c=op.shields.splice(Math.floor(Math.random()*op.shields.length),1)[0];op.grave.push(c);log(`${who(1-s)}のシールドを1枚焼却した（「${c.name}」）`)}break;
@@ -968,6 +970,8 @@ function cpuWant(c){const op=G.p[ME].bz,me=G.p[CPU].bz;
   if(c.eff==='shieldBurn')return G.p[ME].shields.length>0;
   if(c.eff==='freeze'||c.eff==='freezeAll')return op.some(z=>!z.c.kw.na);
   if(c.eff==='sweep2000'||c.eff==='sweep3000'){const x=c.eff==='sweep2000'?2000:3000;return op.filter(z=>pw(z)<=x).length>=1}
+  if(c.eff==='sweepCost3')return op.filter(z=>z.c.cost<=3).length>=1;
+  if(c.eff==='sweepAll2000')return op.filter(z=>pw(z)<=2000).length>me.filter(z=>pw(z)<=2000).length;
   if(c.eff==='sweepAll1500')return op.filter(z=>pw(z)<=1500).length>me.filter(z=>pw(z)<=1500).length;
   if(c.eff==='destroyAll')return op.length>=me.length+2;return true}
 function nCharge(P){if(!P.hand.length)return false;const civs=new Set(P.mana.map(m=>m.c.civ));
