@@ -227,6 +227,7 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
 .gbtns{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 8px}
 .rates{font-size:13px;color:var(--mut)}
 #gResult .card{animation:pop .45s both}
+#gType{min-height:44px}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.85)}}
 @media(max-width:700px){.gacha-top{grid-template-columns:1fr}.machine{height:230px}}
 </style>
@@ -234,8 +235,8 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
   <div class="machine" id="machine"><div class="pack b3">發</div><div class="pack b2">東</div><div class="pack">中</div></div>
   <div>
     <h2>何度でも引ける。</h2>
-    <p>みんなが写真から作ったカードだけが出る。10連の最後はR以上確定。</p>
-    <div class="gbtns"><button class="red" id="g5">10連ガチャ</button><button id="g1">1回引く</button></div>
+    <p>みんなが写真から作ったカードだけが出る。文明やクリーチャー／呪文を選んで引ける。10連の最後はR以上確定。</p>
+    <div class="gbtns"><select id="gType" aria-label="ガチャの種類"><option value="all">すべてのカード</option><option value="light">光のカードだけ</option><option value="water">水のカードだけ</option><option value="dark">闇のカードだけ</option><option value="fire">火のカードだけ</option><option value="nature">自然のカードだけ</option><option value="creature">クリーチャーだけ</option><option value="spell">呪文だけ</option></select><button class="red" id="g5">10連ガチャ</button><button id="g1">1回引く</button></div>
     <div class="rates">排出率 C 55% / UC 27% / R 12% / VR 5% / SR 1% ・ <span id="poolInfo"></span></div>
     <p class="note" id="gNote"></p>
   </div>
@@ -285,6 +286,7 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
       <div class="croprow"><span class="note">小</span><input type="range" id="cfZoom" min="100" max="400" value="100" class="rng" aria-label="写真の大きさ"><span class="note">大</span>
       <button class="ghost" id="cropReset" type="button" style="min-height:36px">中央に戻す</button><label class="ghost btnlike" for="cfFile2">写真を変える</label><input type="file" id="cfFile2" accept="image/jpeg,image/png,image/webp,image/gif" style="position:absolute;width:1px;height:1px;opacity:0" tabindex="-1"></div>
     </div>
+    <div><span class="flbl">種類</span><div class="seg" id="cfType"><label><input type="radio" name="ctype" value="creature" checked><span>クリーチャー</span></label><label><input type="radio" name="ctype" value="spell"><span>呪文</span></label></div></div>
     <div><label class="flbl" for="cfAtk">守備的 ⇔ 攻撃的：<b id="vAtk"></b></label><input type="range" id="cfAtk" min="1" max="5" value="3" class="rng"></div>
     <div><label class="flbl" for="cfStr">強さ（コストの重さ）：<b id="vStr"></b></label><input type="range" id="cfStr" min="1" max="5" value="2" class="rng"></div>
     <div><label class="flbl" for="cfCiv">文明</label><select id="cfCiv"><option value="auto">おまかせ（写真の色から決める）</option><option value="light">光</option><option value="water">水</option><option value="dark">闇</option><option value="fire">火</option><option value="nature">自然</option></select></div>
@@ -592,9 +594,9 @@ $('#dDel').onclick=async()=>{if(!PROF.decks.some(d=>d.id===cur.id)){newDeck();re
 /* ---------- gacha ---------- */
 const W=[55,27,12,5,1];
 function rollR(min){const w=W.map((x,i)=>i<min?0:x),t=w.reduce((a,b)=>a+b);let r=Math.random()*t;for(let i=0;i<5;i++){if((r-=w[i])<0)return i}return 0}
-const GPOOL=()=>POOL.filter(c=>!String(c.id).startsWith('b'));
+const GPOOL=()=>{const t=$('#gType')?.value||'all';return POOL.filter(c=>!String(c.id).startsWith('b')&&(t==='all'||c.civ===t||c.type===t))};
 function pullOne(min=0){const P=GPOOL();let r=rollR(min);for(let i=r;i>=0;i--){const c=P.filter(x=>RAR[i]===x.rarity);if(c.length)return pick(c)}for(let i=r+1;i<5;i++){const c=P.filter(x=>RAR[i]===x.rarity);if(c.length)return pick(c)}return pick(P)}
-function renderGachaInfo(){const u=GPOOL().length;$('#poolInfo').textContent=`排出プール：みんなが作ったカード ${u}種`;$('#g1').disabled=$('#g5').disabled=!u;
+function renderGachaInfo(){const u=GPOOL().length;const lb=$('#gType').selectedOptions[0].textContent;$('#poolInfo').textContent=`排出プール：${lb} ${u}種`;$('#g1').disabled=$('#g5').disabled=!u;
   $('#gNote').textContent=FB?(profReady?'':'コレクション読み込み中…'):'サーバー未接続：引けるが保存されない。'}
 let gBusy=false;
 async function gacha(n){
@@ -608,7 +610,7 @@ async function gacha(n){
   $('#gNote').textContent=(best.rarity==='SR'?'SR！！ ':best.rarity==='VR'?'VR！ ':'')+(FB&&profReady?'コレクションに追加した。':'（保存されない）');
   gBusy=false;$('#g1').disabled=$('#g5').disabled=false;setWho();
 }
-$('#g1').onclick=()=>gacha(1);$('#g5').onclick=()=>gacha(10);
+$('#g1').onclick=()=>gacha(1);$('#g5').onclick=()=>gacha(10);$('#gType').onchange=()=>{renderGachaInfo();$('#gNote').textContent=GPOOL().length?'':'この種類のカードはまだ誰も作っていない'};
 $('#gResult').onclick=e=>{const c=e.target.closest('.card');if(c)manageCard(CARDS[c.dataset.id])};
 
 /* ---------- create (no AI: nearest of 1000 templates) ---------- */
@@ -638,8 +640,9 @@ $('#cfZoom').oninput=e=>{CZ.z=e.target.value/100;drawCrop()};
 $('#cropReset').onclick=()=>{CZ={u:.5,v:.5,z:1};$('#cfZoom').value=100;drawCrop()};
 addEventListener('resize',()=>drawCrop());
 async function loadTpl(){if(TPL)return TPL;const r=await fetch('cards.json');const a=await r.json();
-  TPL=a.map((x,i)=>{const c=norm({name:x[0],civ:x[1],type:'creature',cost:x[2],power:x[3],race:x[4],kw:x[5],eff:x[6],flavor:x[7],rarity:x[8]},'t'+i);c.no=i+1;c.glyph=CIV[c.civ].n[0];TPLMAP[c.id]=c;
+  TPL=a.map((x,i)=>{const c=norm({name:x[0],civ:x[1],type:x[9]==='s'?'spell':'creature',cost:x[2],power:x[3],race:x[4],kw:x[5],eff:x[6],flavor:x[7],rarity:x[8]},'t'+i);c.no=i+1;c.glyph=CIV[c.civ].n[0];TPLMAP[c.id]=c;
     const k=c.kw,e=c.eff;let at=.5+(k.sa?.25:0)+(k.mf?.15:0)+(k.slayer?.1:0)+(k.au?.15:0)+(k.unb?.1:0)+(k.ae?.1:0)+(k.pa?.2:0)+(k.wb||k.tb?.1:0)+(/destroy|tap/.test(e)?.15:0)-(k.blocker?.3:0)-(k.na?.15:0)-(/draw|mana|shield|bounce/.test(e)?.1:0)+.15*(c.power/c.cost/1000-1);
+    if(c.type==='spell')at=/destroy|sweep|shieldBreak|shieldBurn|manaBurn|discard|powerUp|toMana|bounce/.test(e)?.8:.2;
     c.at=Math.max(0,Math.min(1,at));c.st=(c.cost-1)/8;
     c.tags=new Set([(k.sa||k.mf)&&'sa',(k.wb||k.tb||k.world||k.pa||k.unb||k.evo||k.vig||/powerUp|shieldBurn/.test(e))&&'br',(k.blocker||/shield[12]$/.test(e)||k.de||k.trap)&&'df',(/destroy|toMana|sweep|bounceAll/.test(e)||k.slayer||k.au||/destroy/.test(k.ae))&&'rm',k.trigger&&'df',(/draw|regrow|search|reanimate|manaSummon/.test(e)||/draw/.test(k.ae+k.de))&&'dr',(/mana/.test(e)||/mana/.test(k.ae+k.de))&&'mn',(/bounce|tap|discard|shieldBreak|manaBurn|freeze/.test(e)||/tap|discard|bounce|manaBurn|freeze/.test(k.ae+k.de))&&'jm'].filter(Boolean));return c});
   return TPL}
@@ -659,8 +662,8 @@ async function shrink(){
   let q=.78,small=sm.toDataURL('image/jpeg',q);while(small.length>150000&&q>.3){q-=.15;small=sm.toDataURL('image/jpeg',q)}
   return{blob,civ,hash,small};
 }
-function nearest(tpl,a,st,civ,tags,hash){
-  const sc=tpl.map(c=>{let d=3*(c.at-a)**2+3*(c.st-st)**2+(c.civ===civ?0:10);for(const t of tags)if(!c.tags.has(t))d+=.6;return{c,d}}).sort((x,y)=>x.d-y.d);
+function nearest(tpl,a,st,civ,tags,hash,type){
+  const sc=tpl.filter(c=>c.type===type).map(c=>{let d=3*(c.at-a)**2+3*(c.st-st)**2+(c.civ===civ?0:10);for(const t of tags)if(!c.tags.has(t))d+=.6;return{c,d}}).sort((x,y)=>x.d-y.d);
   const top=sc.slice(0,8);const off=hash%3;return [top[off],...top.filter((_,i)=>i!==off)].slice(0,3); // photo decides which near card leads
 }
 $('#cfGo').onclick=async()=>{
@@ -671,7 +674,8 @@ $('#cfGo').onclick=async()=>{
   let tpl;try{tpl=await loadTpl()}catch{st.textContent='カードデータを読み込めなかった';btn.disabled=false;return}
   const a=($('#cfAtk').value-1)/4,s=($('#cfStr').value-1)/4,civ=$('#cfCiv').value==='auto'?img.civ:$('#cfCiv').value;
   const tags=[...document.querySelectorAll('#cfTags input:checked')].map(x=>x.value),hint=$('#cfName').value.trim().replace(/[<>]/g,'').slice(0,20);
-  const res=nearest(tpl,a,s,civ,tags,img.hash);const url=URL.createObjectURL(img.blob);
+  const ctype=document.querySelector('input[name=ctype]:checked').value;
+  const res=nearest(tpl,a,s,civ,tags,img.hash,ctype);const url=URL.createObjectURL(img.blob);
   pending={img,hint,res};
   $('#cResult').innerHTML=`<div class="note">写真の色 → <b>${CIV[img.civ].n}</b>${$('#cfCiv').value!=='auto'?'（指定：'+CIV[civ].n+'）':''}。近い順に3枚。</div>`+res.map((r,i)=>{const c={...r.c,img:'',glyph:'雀',name:hint||r.c.name};
     const h=cardHTML(c).replace('<div class="glyph">雀</div>',`<img src="${url}" alt="">`);
@@ -685,7 +689,7 @@ $('#cResult').addEventListener('click',async e=>{const b=e.target.closest('[data
   const {img,hint,res}=pending;const t=res[+b.dataset.pick].c;
   document.querySelectorAll('[data-pick]').forEach(x=>x.disabled=true);st.textContent='保存中…';
   const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const row={name:(hint||t.name).slice(0,30),civ:t.civ,type:'creature',cost:t.cost,power:t.power,rarity:t.rarity,race:t.race,kw:{...t.kw},eff:t.eff,flavor:t.flavor,tpl:t.no,hasImg:true,creator:UID,creatorName:MYNAME,createdAt:Date.now()};
+  const row={name:(hint||t.name).slice(0,30),civ:t.civ,type:t.type,cost:t.cost,power:t.power,rarity:t.rarity,race:t.race,kw:{...t.kw},eff:t.eff,flavor:t.flavor,tpl:t.no,hasImg:true,creator:UID,creatorName:MYNAME,createdAt:Date.now()};
   try{await FB.addCard(id,row,img.small)}catch(e){st.textContent='保存に失敗した（通信か設定を確認）';document.querySelectorAll('[data-pick]').forEach(x=>x.disabled=false);return}
   IMGC[id+':0']=Promise.resolve(img.small);
   CARDS[id]=norm(row,id);POOL=Object.values(CARDS);pending=null;
