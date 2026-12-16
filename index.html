@@ -178,7 +178,7 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
 </style>
 <div class="setup">
   <label for="deckSel" class="note">使用デッキ</label><select id="deckSel"></select>
-  <select id="cpuLv" aria-label="CPUの強さ"><option value="normal">CPU：ふつう</option><option value="strong">CPU：強い</option></select><button class="red" id="startBtn">CPUと対戦</button>
+  <select id="cpuLv" aria-label="CPUの強さ"><option value="normal">CPU：ふつう</option><option value="strong">CPU：強い</option><option value="max">CPU：最強</option></select><button class="red" id="startBtn">CPUと対戦</button>
   <span class="sep" style="width:1px;height:28px;background:var(--line)"></span>
   <button id="hostBtn">部屋を作る（対人）</button>
   <input type="text" id="joinCode" inputmode="numeric" maxlength="4" placeholder="合言葉4桁" style="width:8em" aria-label="合言葉">
@@ -361,8 +361,8 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const RAR=['C','UC','R','VR','SR'];
 const CIV={light:{n:'光',c:'#d9a514'},water:{n:'水',c:'#2b7de9'},dark:{n:'闇',c:'#5b3a8c'},fire:{n:'火',c:'#e0452b'},nature:{n:'自然',c:'#2e9e52'}};
-const EFFS={none:'',draw1:'カードを1枚引く。',draw2:'カードを2枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',destroy3:'相手のパワー3000以下のクリーチャーを1体破壊する。',destroy5:'相手のパワー5000以下のクリーチャーを1体破壊する。',bounce:'相手のクリーチャーを1体、手札に戻す。',tap:'相手のクリーチャーを1体タップする。',tapAll:'相手のクリーチャーをすべてタップする。',destroyAll:'バトルゾーンのクリーチャーをすべて破壊する。',destroyAny:'相手のクリーチャーを1体破壊する。',discard:'相手の手札をランダムに1枚捨てさせる。',regrow:'自分の墓地からクリーチャーを1体手札に戻す。',toMana:'相手のクリーチャーを1体、相手のマナゾーンに置く。',search:'山札からクリーチャーを1枚選んで手札に加え、山札をシャッフルする。',mana2:'山札の上から2枚をマナゾーンに置く。',destroyBlocker:'相手のブロッカーを1体破壊する。',shieldBreak:'相手のシールドを1枚ブレイクする。',manaRecover:'自分のマナゾーンからカードを1枚手札に戻す。',shield2:'山札の上から2枚をシールドに追加する。',manaBurn:'相手のマナゾーンからカードを1枚選び、墓地に置く。',manaBurn2:'相手のマナゾーンからカードを2枚選び、墓地に置く。',freeze:'相手のクリーチャーを1体選ぶ。次の相手のターン、そのクリーチャーは攻撃できない。',freezeAll:'次の相手のターン、相手のクリーチャーはすべて攻撃できない。',sweep2000:'相手のパワー2000以下のクリーチャーをすべて破壊する。',sweep3000:'相手のパワー3000以下のクリーチャーをすべて破壊する。',sweepAll1500:'パワー1500以下のクリーチャーをすべて破壊する（自分のも）。'};
-const AEFF=['draw1','tap','destroy3','discard','mana1','bounce','destroyBlocker','manaBurn','freeze'],DEFF={manaBurn:'相手のマナゾーンからランダムに1枚を墓地に置く。',draw1:'カードを1枚引く。',draw2:'カードを2枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',toHand:'このクリーチャーを手札に戻す。',discard:'相手の手札をランダムに1枚捨てさせる。'};
+const EFFS={none:'',draw1:'カードを1枚引く。',draw2:'カードを2枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',destroy3:'相手のパワー3000以下のクリーチャーを1体破壊する。',destroy5:'相手のパワー5000以下のクリーチャーを1体破壊する。',bounce:'相手のクリーチャーを1体、手札に戻す。',tap:'相手のクリーチャーを1体タップする。',tapAll:'相手のクリーチャーをすべてタップする。',destroyAll:'バトルゾーンのクリーチャーをすべて破壊する。',destroyAny:'相手のクリーチャーを1体破壊する。',discard:'相手の手札をランダムに1枚捨てさせる。',regrow:'自分の墓地からクリーチャーを1体手札に戻す。',toMana:'相手のクリーチャーを1体、相手のマナゾーンに置く。',search:'山札からクリーチャーを1枚選んで手札に加え、山札をシャッフルする。',mana2:'山札の上から2枚をマナゾーンに置く。',destroyBlocker:'相手のブロッカーを1体破壊する。',shieldBreak:'相手のシールドを1枚ブレイクする。',manaRecover:'自分のマナゾーンからカードを1枚手札に戻す。',shield2:'山札の上から2枚をシールドに追加する。',manaBurn:'相手のマナゾーンからカードを1枚選び、墓地に置く。',manaBurn2:'相手のマナゾーンからカードを2枚選び、墓地に置く。',freeze:'相手のクリーチャーを1体選ぶ。次の相手のターン、そのクリーチャーは攻撃できない。',freezeAll:'次の相手のターン、相手のクリーチャーはすべて攻撃できない。',sweep2000:'相手のパワー2000以下のクリーチャーをすべて破壊する。',sweep3000:'相手のパワー3000以下のクリーチャーをすべて破壊する。',sweepAll1500:'パワー1500以下のクリーチャーをすべて破壊する（自分のも）。',bounceAll:'相手のクリーチャーをすべて手札に戻す。',shieldBurn:'相手のシールドを1枚選び、ブレイクせずに墓地に置く。',reanimate:'自分の墓地からコスト6以下のクリーチャーを1体バトルゾーンに出す。',manaSummon:'自分のマナゾーンからコスト4以下のクリーチャーを1体バトルゾーンに出す。',powerUpAll:'このターン、自分のクリーチャーすべてのパワー+3000。',destroyTapped:'相手のタップしているクリーチャーをすべて破壊する。',discard2:'相手の手札をランダムに2枚捨てさせる。'};
+const AEFF=['draw1','tap','destroy3','discard','mana1','bounce','destroyBlocker','manaBurn','freeze'],DEFF={toShield:'このクリーチャーをシールドに加える。',manaBurn:'相手のマナゾーンからランダムに1枚を墓地に置く。',draw1:'カードを1枚引く。',draw2:'カードを2枚引く。',mana1:'山札の上から1枚目をマナゾーンに置く。',shield1:'山札の上から1枚目をシールドに追加する。',toHand:'このクリーチャーを手札に戻す。',discard:'相手の手札をランダムに1枚捨てさせる。'};
 const RACES={light:['雀天使','ガーディアン'],water:['リキッド雀士','サイバーロード'],dark:['雀鬼','デーモン・コマンド'],fire:['ドラゴン雀士','アーマード・ドラゴン'],nature:['ビーストフォーク','ツモ獣']};
 
 /* ---------- card data ---------- */
@@ -419,11 +419,11 @@ function norm(d,id){ // untrusted db row -> card
   return {id,name:String(d.name||'名無しの雀士').slice(0,30),civ,type,cost:num(d.cost,1,10,3),power:type==='creature'?num(d.power,500,20000,2000):0,
     rarity:RAR.includes(d.rarity)?d.rarity:'C',race:String(d.race||'').slice(0,20),flavor:String(d.flavor||'').slice(0,60),
     eff:EFFS[d.eff]!==undefined?d.eff:'none',img:d.hasImg&&/^[\w-]{1,64}$/.test(id)?id:'',glyph:'',creator:typeof d.creator==='string'?d.creator:'',creatorName:String(d.creatorName||'').slice(0,12),createdAt:Number(d.createdAt)||0,imgV:Math.max(0,Math.floor(Number(d.imgV)||0)),
-    kw:{blocker:!!k.blocker,na:!!k.na,sa:!!k.sa,wb:!!k.wb,tb:!!k.tb,trigger:!!k.trigger,pa:num(k.pa,0,5000,0),slayer:!!k.slayer,trap:!!k.trap,unb:!!k.unb,au:!!k.au,mf:!!k.mf,evo:!!k.evo,ae:AEFF.includes(k.ae)?k.ae:'',de:DEFF[k.de]?k.de:''}};
+    kw:{blocker:!!k.blocker,na:!!k.na,sa:!!k.sa,wb:!!k.wb,tb:!!k.tb,trigger:!!k.trigger,pa:num(k.pa,0,5000,0),slayer:!!k.slayer,trap:!!k.trap,vig:!!k.vig,world:!!k.world,unb:!!k.unb,au:!!k.au,mf:!!k.mf,evo:!!k.evo,ae:AEFF.includes(k.ae)?k.ae:'',de:DEFF[k.de]?k.de:''}};
 }
-const kwList=c=>{const k=c.kw,o=[];if(k.evo)o.push('進化');if(k.blocker)o.push('ブロッカー');if(k.sa)o.push('スピードアタッカー');if(k.mf)o.push('マッハファイター');if(k.pa)o.push('パワーアタッカー+'+k.pa);if(k.tb)o.push('T・ブレイカー');else if(k.wb)o.push('W・ブレイカー');if(k.slayer)o.push('スレイヤー');if(k.unb)o.push('ブロックされない');if(k.au)o.push('アンタップキラー');if(k.trigger)o.push('S・トリガー');if(k.trap)o.push('シールド・トラップ');if(k.na)o.push('相手プレイヤーを攻撃できない');return o};
+const kwList=c=>{const k=c.kw,o=[];if(k.evo)o.push('進化');if(k.blocker)o.push('ブロッカー');if(k.sa)o.push('スピードアタッカー');if(k.mf)o.push('マッハファイター');if(k.pa)o.push('パワーアタッカー+'+k.pa);if(k.world)o.push('ワールド・ブレイカー');else if(k.tb)o.push('T・ブレイカー');else if(k.wb)o.push('W・ブレイカー');if(k.slayer)o.push('スレイヤー');if(k.unb)o.push('ブロックされない');if(k.au)o.push('アンタップキラー');if(k.trigger)o.push('S・トリガー');if(k.trap)o.push('シールド・トラップ');if(k.vig)o.push('アンタップ・アタッカー');if(k.na)o.push('相手プレイヤーを攻撃できない');return o};
 const effText=c=>[c.kw?.evo?`自分の${CIV[c.civ].n}のクリーチャー1体の上に重ねて出す。`:'',!c.eff||c.eff==='none'?'':(c.type==='creature'?'出た時：':'')+EFFS[c.eff],c.kw?.ae?'攻撃する時：'+EFFS[c.kw.ae]:'',c.kw?.de?'破壊された時：'+DEFF[c.kw.de]:''].filter(Boolean).join(' ');
-const GLOSS={'ブロッカー':'相手が攻撃してきたとき、このクリーチャーをタップして代わりに攻撃を受け止められる（バトルになる）。','スピードアタッカー':'召喚したターンからすぐ攻撃できる（召喚酔いしない）。','パワーアタッカー':'攻撃するときだけパワーが＋の分だけ上がる。','W・ブレイカー':'プレイヤーを攻撃すると、シールドを2枚割る。','S・トリガー':'シールドから手札に来たとき、マナを払わずにその場でタダで使える。','相手プレイヤーを攻撃できない':'クリーチャーへの攻撃とブロックはできるが、シールドは割れない。','出た時':'クリーチャーがバトルゾーンに出た瞬間に、書かれた効果が1回起きる。','呪文':'使うと効果が起きて、すぐ墓地へ行くカード。バトルゾーンには残らない。','召喚酔い':'召喚したターンはそのクリーチャーで攻撃できない状態。次の自分のターンから攻撃できる。','タップ':'カードを横向きにすること。攻撃したクリーチャーや、使ったマナはタップされる。自分のターンの最初に起き上がる。','文明':'光・水・闇・火・自然の5色。カードを使うとき、マナに同じ文明が1枚以上必要。','バトル':'パワーが大きいほうが勝ち、負けたほうは破壊（墓地へ）。同じパワーなら両方破壊。','T・ブレイカー':'プレイヤーを攻撃すると、シールドを3枚割る。','スレイヤー':'バトルしたら、勝ち負けに関係なく相手のクリーチャーも破壊する。','ブロックされない':'このクリーチャーの攻撃は、ブロッカーでも止められない。','アンタップキラー':'タップしていない（立っている）相手クリーチャーにも攻撃できる。','マッハファイター':'出したターンでも、相手のクリーチャーになら攻撃できる。','進化':'自分の同じ文明のクリーチャー1体の上に重ねて出す。元のクリーチャーの状態を引き継ぎ、出したターンから攻撃できる。進化が離れると下のカードも墓地へ。','攻撃する時':'このクリーチャーが攻撃するたびに、書かれた効果が起きる。','破壊された時':'このクリーチャーが破壊されたとき、書かれた効果が起きる。','シールド・トラップ':'このカードがシールドにあり、相手のクリーチャーの攻撃でブレイクされた時、そのクリーチャーを破壊する（その後このカードは手札へ）。','攻撃できない（付与）':'効果で選ばれたクリーチャーは、次のそのプレイヤーのターンに攻撃できない。カードに「攻撃不可」と表示される。','マナ破壊':'相手のマナゾーンのカードを墓地に送り、使えるマナを減らす。'};
+const GLOSS={'ブロッカー':'相手が攻撃してきたとき、このクリーチャーをタップして代わりに攻撃を受け止められる（バトルになる）。','スピードアタッカー':'召喚したターンからすぐ攻撃できる（召喚酔いしない）。','パワーアタッカー':'攻撃するときだけパワーが＋の分だけ上がる。','W・ブレイカー':'プレイヤーを攻撃すると、シールドを2枚割る。','S・トリガー':'シールドから手札に来たとき、マナを払わずにその場でタダで使える。','相手プレイヤーを攻撃できない':'クリーチャーへの攻撃とブロックはできるが、シールドは割れない。','出た時':'クリーチャーがバトルゾーンに出た瞬間に、書かれた効果が1回起きる。','呪文':'使うと効果が起きて、すぐ墓地へ行くカード。バトルゾーンには残らない。','召喚酔い':'召喚したターンはそのクリーチャーで攻撃できない状態。次の自分のターンから攻撃できる。','タップ':'カードを横向きにすること。攻撃したクリーチャーや、使ったマナはタップされる。自分のターンの最初に起き上がる。','文明':'光・水・闇・火・自然の5色。カードを使うとき、マナに同じ文明が1枚以上必要。','バトル':'パワーが大きいほうが勝ち、負けたほうは破壊（墓地へ）。同じパワーなら両方破壊。','T・ブレイカー':'プレイヤーを攻撃すると、シールドを3枚割る。','スレイヤー':'バトルしたら、勝ち負けに関係なく相手のクリーチャーも破壊する。','ブロックされない':'このクリーチャーの攻撃は、ブロッカーでも止められない。','アンタップキラー':'タップしていない（立っている）相手クリーチャーにも攻撃できる。','マッハファイター':'出したターンでも、相手のクリーチャーになら攻撃できる。','進化':'自分の同じ文明のクリーチャー1体の上に重ねて出す。元のクリーチャーの状態を引き継ぎ、出したターンから攻撃できる。進化が離れると下のカードも墓地へ。','攻撃する時':'このクリーチャーが攻撃するたびに、書かれた効果が起きる。','破壊された時':'このクリーチャーが破壊されたとき、書かれた効果が起きる。','シールド・トラップ':'このカードがシールドにあり、相手のクリーチャーの攻撃でブレイクされた時、そのクリーチャーを破壊する（その後このカードは手札へ）。','攻撃できない（付与）':'効果で選ばれたクリーチャーは、次のそのプレイヤーのターンに攻撃できない。カードに「攻撃不可」と表示される。','マナ破壊':'相手のマナゾーンのカードを墓地に送り、使えるマナを減らす。','ワールド・ブレイカー':'プレイヤーを攻撃すると、相手のシールドをすべてブレイクする。','アンタップ・アタッカー':'攻撃してもタップしない（立ったまま）。ブロッカーなら相手のターンにブロックもできる。攻撃は1ターンに1回。','シールド・ゴー':'「破壊された時：シールドに加える」能力。倒されても自分のシールドになって戻ってくる。','シールド焼却':'シールドをブレイクせずに墓地へ送る。S・トリガーも使えない。','リアニメイト':'墓地のクリーチャーをバトルゾーンに出し直すこと。'};
 const helpHTML=c=>{const ks=kwList(c).map(k=>k.startsWith('パワーアタッカー')?'パワーアタッカー':k);if(c.eff&&c.eff!=='none'&&c.type==='creature')ks.push('出た時');if(c.kw?.ae)ks.push('攻撃する時');if(c.kw?.de)ks.push('破壊された時');if(c.type==='spell')ks.push('呪文');
   return ks.length?`<ul class="khelp">${ks.map(k=>`<li><b>${esc(k)}</b>${esc(GLOSS[k]||'')}</li>`).join('')}</ul>`:''};
 const cardPrev=c=>cardHTML(c)+helpHTML(c);
@@ -641,7 +641,7 @@ async function loadTpl(){if(TPL)return TPL;const r=await fetch('cards.json');con
   TPL=a.map((x,i)=>{const c=norm({name:x[0],civ:x[1],type:'creature',cost:x[2],power:x[3],race:x[4],kw:x[5],eff:x[6],flavor:x[7],rarity:x[8]},'t'+i);c.no=i+1;c.glyph=CIV[c.civ].n[0];TPLMAP[c.id]=c;
     const k=c.kw,e=c.eff;let at=.5+(k.sa?.25:0)+(k.mf?.15:0)+(k.slayer?.1:0)+(k.au?.15:0)+(k.unb?.1:0)+(k.ae?.1:0)+(k.pa?.2:0)+(k.wb||k.tb?.1:0)+(/destroy|tap/.test(e)?.15:0)-(k.blocker?.3:0)-(k.na?.15:0)-(/draw|mana|shield|bounce/.test(e)?.1:0)+.15*(c.power/c.cost/1000-1);
     c.at=Math.max(0,Math.min(1,at));c.st=(c.cost-1)/8;
-    c.tags=new Set([(k.sa||k.mf)&&'sa',(k.wb||k.tb||k.pa||k.unb||k.evo)&&'br',(k.blocker||/shield[12]$/.test(e)||k.de||k.trap)&&'df',(/destroy|toMana|sweep/.test(e)||k.slayer||k.au||/destroy/.test(k.ae))&&'rm',k.trigger&&'df',(/draw|regrow|search/.test(e)||/draw/.test(k.ae+k.de))&&'dr',(/mana/.test(e)||/mana/.test(k.ae+k.de))&&'mn',(/bounce|tap|discard|shieldBreak|manaBurn|freeze/.test(e)||/tap|discard|bounce|manaBurn|freeze/.test(k.ae+k.de))&&'jm'].filter(Boolean));return c});
+    c.tags=new Set([(k.sa||k.mf)&&'sa',(k.wb||k.tb||k.world||k.pa||k.unb||k.evo||k.vig||/powerUp|shieldBurn/.test(e))&&'br',(k.blocker||/shield[12]$/.test(e)||k.de||k.trap)&&'df',(/destroy|toMana|sweep|bounceAll/.test(e)||k.slayer||k.au||/destroy/.test(k.ae))&&'rm',k.trigger&&'df',(/draw|regrow|search|reanimate|manaSummon/.test(e)||/draw/.test(k.ae+k.de))&&'dr',(/mana/.test(e)||/mana/.test(k.ae+k.de))&&'mn',(/bounce|tap|discard|shieldBreak|manaBurn|freeze/.test(e)||/tap|discard|bounce|manaBurn|freeze/.test(k.ae+k.de))&&'jm'].filter(Boolean));return c});
   return TPL}
 async function shrink(){
   if(!BM)throw 0;const cg=cropGeom();
@@ -712,8 +712,8 @@ const isRemote=s=>MODE==='online'&&s!==ME;
 const inst=d=>({...d,kw:{...d.kw},iid:++IID});
 const cardOf=id=>CARDS[id]||TPLMAP[id];
 function mkP(ids){const deck=shuffle(ids.filter(cardOf).map(id=>inst(cardOf(id))));const shields=deck.splice(0,5),hand=deck.splice(0,5);return{deck,hand,shields,mana:[],bz:[],grave:[]}}
-const EVAL={shield2:2.2,manaBurn:1.5,manaBurn2:2.8,freeze:.8,freezeAll:2,sweep2000:2.5,sweep3000:3.5,sweepAll1500:1.5,draw1:1,draw2:2,mana1:1,mana2:2,shield1:1.2,tap:.7,tapAll:2,destroy3:1.5,destroy5:2.5,destroyAny:3,destroyAll:2,bounce:1.5,discard:1,regrow:1,toMana:2.5,search:1.2,destroyBlocker:1.2,shieldBreak:1.5,manaRecover:.7};
-function cardVal(c){const k=c.kw;let v=(c.type==='creature'?c.power/1000:0)+(EVAL[c.eff]||0)+(k.sa?1:0)+(k.mf?.6:0)+(k.unb?1:0)+(k.au?.8:0)+(k.slayer?1.2:0)+(k.trigger?1:0)+(k.trap?1:0)+(k.blocker?.5:0)+(k.wb?1:0)+(k.tb?2:0)+(k.ae?1:0)+(k.de?.6:0)+(k.pa||0)/2000-(k.na?.8:0);return v}
+const EVAL={bounceAll:3.5,shieldBurn:1.5,reanimate:2.5,manaSummon:2,powerUpAll:2,destroyTapped:2.5,discard2:2,shield2:2.2,manaBurn:1.5,manaBurn2:2.8,freeze:.8,freezeAll:2,sweep2000:2.5,sweep3000:3.5,sweepAll1500:1.5,draw1:1,draw2:2,mana1:1,mana2:2,shield1:1.2,tap:.7,tapAll:2,destroy3:1.5,destroy5:2.5,destroyAny:3,destroyAll:2,bounce:1.5,discard:1,regrow:1,toMana:2.5,search:1.2,destroyBlocker:1.2,shieldBreak:1.5,manaRecover:.7};
+function cardVal(c){const k=c.kw;let v=(c.type==='creature'?c.power/1000:0)+(EVAL[c.eff]||0)+(k.sa?1:0)+(k.mf?.6:0)+(k.unb?1:0)+(k.au?.8:0)+(k.slayer?1.2:0)+(k.trigger?1:0)+(k.trap?1:0)+(k.world?3:0)+(k.vig?.8:0)+(k.blocker?.5:0)+(k.wb?1:0)+(k.tb?2:0)+(k.ae?1:0)+(k.de?.6:0)+(k.pa||0)/2000-(k.na?.8:0);return v}
 const threat=z=>pw(z)/1000+(z.c.kw.tb?3:z.c.kw.wb?1.5:0)+(z.c.kw.blocker?.8:0)+(z.c.kw.unb?1:0)+(z.c.kw.slayer?1:0)+(z.c.kw.ae?.8:0)+(z.t?0:.3);
 const BOSS=[
 mk('x01','速攻雀竜チー','fire','creature',2,3000,'C','速','ドラゴン雀士',{sa:1},''),
@@ -731,6 +731,22 @@ mk('x12','終局の覇竜オーラス','fire','creature',8,14000,'SR','覇','ア
 ];
 const BOSSDECK=[['x01',4],['x02',4],['x03',4],['x04',4],['x05',3],['x06',3],['x07',3],['x08',3],['x09',3],['x10',4],['x11',3],['x12',2]];
 BOSS.forEach(c=>{c.glyph=c.glyph||'覇'});
+const BOSS2=[
+mk('y01','神速雀竜チー改','fire','creature',1,2000,'C','神','ドラゴン雀士',{sa:1},''),
+mk('y02','聖壁の守護者パイ改','light','creature',2,3500,'C','聖','ガーディアン',{blocker:1},''),
+mk('y03','爆裂ロン・バースト','fire','spell',2,0,'UC','裂','',{trigger:1},'destroy3'),
+mk('y04','光速突撃ドラゴ・ポン','fire','creature',3,4000,'UC','光','ドラゴン雀士',{sa:1,vig:1},''),
+mk('y05','光陣の大番人テンパイ','light','creature',3,5000,'UC','陣','ガーディアン',{blocker:1,de:'toShield'},''),
+mk('y06','天罰の大リーチ改','light','spell',3,0,'R','罰','',{trigger:1},'tapAll'),
+mk('y08','聖騎士ダブリー改','light','creature',4,6000,'R','騎','雀天使',{blocker:1,wb:1},'freeze'),
+mk('y09','紅蓮の大一掃','fire','spell',4,0,'R','掃','',{trigger:1},'sweep3000'),
+mk('y10','業火竜帝リンシャン改','fire','creature',5,8000,'VR','竜','アーマード・ドラゴン',{sa:1,wb:1},''),
+mk('y11','竜皇ボルシャック・テンホー','fire','creature',6,10000,'VR','皇','アーマード・ドラゴン',{sa:1,wb:1,ae:'destroy3'},''),
+mk('y12','天和の大天使ミカエル改','light','creature',6,11000,'VR','天','雀天使',{blocker:1,wb:1},'shield2'),
+mk('y13','終局の覇竜オーラス・ワールド','fire','creature',8,15000,'SR','覇','アーマード・ドラゴン',{sa:1,world:1},''),
+];
+const BOSSDECK2=[['y01',4],['y02',4],['y03',4],['y04',4],['y05',3],['y06',4],['y08',3],['y09',3],['y10',3],['y11',3],['y12',3],['y13',2]];
+function bossDeck2(){BOSS2.forEach(c=>TPLMAP[c.id]=c);return BOSSDECK2.flatMap(([id,n])=>Array(n).fill(id))}
 function bossDeck(){BOSS.forEach(c=>TPLMAP[c.id]=c);return BOSSDECK.flatMap(([id,n])=>Array(n).fill(id))}
 function strongDeck(){
   const M=(typeof window!=='undefined'&&window.__sdm)||'C';
@@ -747,13 +763,13 @@ function strongDeck(){
   for(const[lo,hi,n]of want){let k=0;for(const x of cand){if(k>=n)break;if(x.c.cost<lo||x.c.cost>hi)continue;const before=ids.length;add(x.c,Math.min(x.c.id.startsWith('t')?2:3,n-k));k+=ids.length-before}}
   for(const x of cand){if(ids.length>=40)break;add(x.c,2)}
   while(ids.length<40)ids.push(pick(POOL).id);return ids.slice(0,40)}
-function cpuDeck(){if(G0LV==='strong')return (typeof window!=='undefined'&&window.__sdm)?strongDeck():bossDeck();const civs=shuffle(Object.keys(CIV)).slice(0,2);const av=POOL.filter(c=>civs.includes(c.civ)).map(c=>({c,max:3}));const r=autoBuild(av.length>=14?av:POOL.map(c=>({c,max:3})));let ids=deckIds(r.cards);while(ids.length<40)ids.push(pick(POOL).id);return ids}
+function cpuDeck(){if(G0LV==='max')return bossDeck2();if(G0LV==='strong')return (typeof window!=='undefined'&&window.__sdm)?strongDeck():bossDeck();const civs=shuffle(Object.keys(CIV)).slice(0,2);const av=POOL.filter(c=>civs.includes(c.civ)).map(c=>({c,max:3}));const r=autoBuild(av.length>=14?av:POOL.map(c=>({c,max:3})));let ids=deckIds(r.cards);while(ids.length<40)ids.push(pick(POOL).id);return ids}
 function log(t){G.log.unshift(t);if(G.log.length>60)G.log.pop();renderLog()}
 function renderLog(){const L=$('#log');L.hidden=false;L.innerHTML=G.log.map(x=>`<li>${esc(fmt(x))}</li>`).join('')}
-const pw=z=>z.c.power;
+const pw=z=>z.c.power+(z.bufT===G.turn?(z.buf||0):0);
 function canPay(s,c){const un=G.p[s].mana.filter(m=>!m.t);return un.length>=c.cost&&un.some(m=>m.c.civ===c.civ)&&(!c.kw.evo||G.p[s].bz.some(z=>z.c.civ===c.civ))}
 function pay(s,c){const un=G.p[s].mana.filter(m=>!m.t);const f=un.find(m=>m.c.civ===c.civ);f.t=true;let k=c.cost-1;for(const m of un){if(k<=0)break;if(!m.t){m.t=true;k--}}}
-function canAttack(z){return !z.t&&!(z.frz>=G.turn)&&(!z.s||z.c.kw.sa||z.c.kw.mf)}
+function canAttack(z){return !z.t&&z.atkd!==G.turn&&!(z.frz>=G.turn)&&(!z.s||z.c.kw.sa||z.c.kw.mf)}
 const onlyCreatures=z=>z.c.kw.na||(z.s&&!z.c.kw.sa&&z.c.kw.mf);
 const atkTargets=(z,s)=>G.p[1-s].bz.filter(t=>t.t||z.c.kw.au);
 const hasTarget=(z,s)=>!onlyCreatures(z)||atkTargets(z,s).length>0;
@@ -776,7 +792,7 @@ async function decide(s,title,sub,opts,card){
 function sanCard(c){const n=norm({...c,hasImg:!!c?.img},String(c?.id||'x').replace(/[^\w-]/g,'').slice(0,40)||'x');n.iid=Number(c?.iid)||0;n.glyph=String(c?.glyph||'').slice(0,2);return n}
 function sanState(st){
   const P=st.p.map(p=>({deck:(p.deck||[]).map(sanCard),hand:(p.hand||[]).map(sanCard),shields:(p.shields||[]).map(sanCard),grave:(p.grave||[]).map(sanCard),
-    mana:(p.mana||[]).map(m=>({c:sanCard(m.c),t:!!m.t})),bz:(p.bz||[]).map(z=>({c:sanCard(z.c),t:!!z.t,s:!!z.s,frz:Number(z.frz)||0,under:(z.under||[]).slice(0,10).map(sanCard)}))}));
+    mana:(p.mana||[]).map(m=>({c:sanCard(m.c),t:!!m.t})),bz:(p.bz||[]).map(z=>({c:sanCard(z.c),t:!!z.t,s:!!z.s,frz:Number(z.frz)||0,atkd:Number(z.atkd)||0,buf:Number(z.buf)||0,bufT:Number(z.bufT)||0,under:(z.under||[]).slice(0,10).map(sanCard)}))}));
   return{p:P,turn:Number(st.turn)||0,side:st.side===1?1:0,charged:!!st.charged,win:st.win===0||st.win===1?st.win:null,why:String(st.why||''),
     log:(st.log||[]).slice(0,60).map(String),seq:Number(st.seq)||0,names:(st.names||[]).slice(0,2).map(x=>String(x||'').slice(0,12))};
 }
@@ -832,7 +848,7 @@ function showEnd(){if(shownEnd)return;shownEnd=true;const w=G.win,why=fmt(G.why)
   setTimeout(()=>ask(w===ME?'勝利！':'敗北…',why,MODE==='cpu'?[{l:'もう一度',v:1,red:1},{l:'閉じる',v:0}]:[{l:'閉じる',v:0}]).then(v=>{if(MODE==='online')leaveRoom();if(v)startGame()}),400)}
 function destroy(z){for(const P of G.p){const i=P.bz.indexOf(z);if(i<0)continue;P.bz.splice(i,1);const s=G.p.indexOf(P);log(`「${z.c.name}」は破壊された`);
   (z.under||[]).forEach(u=>P.grave.push(u));const de=z.c.kw.de;
-  if(de==='toHand'){P.hand.push(z.c);log(`「${z.c.name}」は${who(s)}の手札に戻った`)}else P.grave.push(z.c);
+  if(de==='toHand'){P.hand.push(z.c);log(`「${z.c.name}」は${who(s)}の手札に戻った`)}else if(de==='toShield'){P.shields.push(z.c);log(`「${z.c.name}」は${who(s)}のシールドになった`)}else P.grave.push(z.c);
   if(de==='draw1'&&P.deck.length){P.hand.push(P.deck.shift());log(`${who(s)}は1枚引いた`)}
   if(de==='manaBurn'){const O=G.p[1-s];if(O.mana.length){const m=O.mana.splice(Math.floor(Math.random()*O.mana.length),1)[0];O.grave.push(m.c);log(`${who(1-s)}のマナ「${m.c.name}」が墓地へ`)}}
   if(de==='draw2'){for(let k=0;k<2&&P.deck.length;k++)P.hand.push(P.deck.shift());log(`${who(s)}は2枚引いた`)}
@@ -840,7 +856,7 @@ function destroy(z){for(const P of G.p){const i=P.bz.indexOf(z);if(i<0)continue;
   if(de==='mana1'&&P.deck.length){P.mana.push({c:P.deck.shift(),t:false});log(`${who(s)}のマナが1枚増えた`)}
   if(de==='shield1'&&P.deck.length){P.shields.push(P.deck.shift());log(`${who(s)}のシールドが1枚増えた`)}}}
 function leaveBz(P,z){P.bz.splice(P.bz.indexOf(z),1);(z.under||[]).forEach(u=>P.grave.push(u))}
-async function chooseTarget(s,list,title){if(!list.length)return null;if(isAI(s))return list.reduce((a,b)=>(G.lv==='strong'?threat(b)>threat(a):pw(b)>pw(a))?b:a);
+async function chooseTarget(s,list,title){if(!list.length)return null;if(isAI(s))return list.reduce((a,b)=>(G.lv!=='normal'?threat(b)>threat(a):pw(b)>pw(a))?b:a);
   return await decide(s,title,'対象を選ぶ',list.map(z=>({l:`${z.c.name}（${z.c.power}）`,v:z})),null)}
 async function resolveEff(s,eff){
   const me=G.p[s],op=G.p[1-s];
@@ -873,6 +889,16 @@ async function resolveEff(s,eff){
     case'freezeAll':{const f=G.side===s?G.turn+1:G.turn+2;op.bz.forEach(z=>z.frz=f);if(op.bz.length)log(`${who(1-s)}のクリーチャーは次のターン攻撃できない`);break}
     case'sweep2000':case'sweep3000':{const x=eff==='sweep2000'?2000:3000;const ks=op.bz.filter(z=>pw(z)<=x);if(ks.length)log(`パワー${x}以下を一掃！`);ks.forEach(destroy);break}
     case'sweepAll1500':{const ks=[...me.bz,...op.bz].filter(z=>pw(z)<=1500);if(ks.length)log('パワー1500以下を一掃！');ks.forEach(destroy);break}
+    case'bounceAll':{const zs=[...op.bz];zs.forEach(z=>{leaveBz(op,z);op.hand.push(z.c)});if(zs.length)log(`${who(1-s)}のクリーチャーがすべて手札に戻った`);break}
+    case'shieldBurn':if(op.shields.length){const c=op.shields.splice(Math.floor(Math.random()*op.shields.length),1)[0];op.grave.push(c);log(`${who(1-s)}のシールドを1枚焼却した（「${c.name}」）`)}break;
+    case'reanimate':case'manaSummon':{const fromMana=eff==='manaSummon',lim=fromMana?4:6;
+      const list=fromMana?me.mana.filter(m=>m.c.type==='creature'&&m.c.cost<=lim&&!m.c.kw.evo).map(m=>m.c):me.grave.filter(c=>c.type==='creature'&&c.cost<=lim&&!c.kw.evo);
+      if(!list.length)break;let c;if(isAI(s))c=list.reduce((a,b)=>cardVal(b)>cardVal(a)?b:a);else c=await decide(s,fromMana?'マナゾーンから出す':'墓地から出す','クリーチャーを選ぶ',list.slice(0,20).map(x=>({l:`${x.name}（コスト${x.cost}・${x.power}）`,v:x})),null);
+      if(!c)break;if(fromMana){const m=me.mana.find(m=>m.c===c);me.mana.splice(me.mana.indexOf(m),1)}else me.grave.splice(me.grave.indexOf(c),1);
+      log(`${who(s)}は${fromMana?'マナゾーン':'墓地'}から「${c.name}」を出した！`);await putCreature(s,c);break}
+    case'powerUpAll':me.bz.forEach(z=>{z.buf=3000;z.bufT=G.turn});if(me.bz.length)log(`${who(s)}のクリーチャーのパワーが+3000！`);break;
+    case'destroyTapped':{const ks=op.bz.filter(z=>z.t);if(ks.length)log('タップ中のクリーチャーを一掃！');ks.forEach(destroy);break}
+    case'discard2':for(let k=0;k<2&&op.hand.length;k++){const c=op.hand.splice(Math.floor(Math.random()*op.hand.length),1)[0];op.grave.push(c);log(`${who(1-s)}は手札の「${c.name}」を捨てた`)}break;
     case'discard':if(op.hand.length){const c=op.hand.splice(Math.floor(Math.random()*op.hand.length),1)[0];op.grave.push(c);log(`${who(1-s)}は手札の「${c.name}」を捨てた`)}break;
     case'regrow':{const cs=me.grave.filter(c=>c.type==='creature');if(!cs.length)break;let c;
       if(isAI(s))c=cs.reduce((a,b)=>b.cost>a.cost?b:a);else c=await decide(s,'墓地から手札に戻す','クリーチャーを選ぶ',cs.map(x=>({l:`${x.name}（コスト${x.cost}）`,v:x})),null);
@@ -898,7 +924,7 @@ async function battle(az,ap,dz){const dp=pw(dz);log(`バトル：「${az.c.name}
   const kd=ap>=dp||az.c.kw.slayer,ka=ap<=dp||dz.c.kw.slayer;if((az.c.kw.slayer&&ap<dp)||(dz.c.kw.slayer&&dp<ap))log('スレイヤー発動！');
   if(kd)destroy(dz);if(ka)destroy(az)}
 function cpuBlock(bl,z,ap,tgt,D=G.p[CPU]){
-  if(G.lv==='strong'){const surv=bl.filter(b=>pw(b)>ap&&!z.c.kw.slayer),trade=bl.filter(b=>pw(b)===ap||(b.c.kw.slayer));
+  if(G.lv!=='normal'){const surv=bl.filter(b=>pw(b)>ap&&!z.c.kw.slayer),trade=bl.filter(b=>pw(b)===ap||(b.c.kw.slayer));
     if(surv.length)return surv.reduce((a,b)=>pw(b)<pw(a)?b:a);
     const breaks=z.c.kw.tb?3:z.c.kw.wb?2:1;
     if(tgt==='player'&&D.shields.length===0)return bl.reduce((a,b)=>threat(b)<threat(a)?b:a);
@@ -907,7 +933,7 @@ function cpuBlock(bl,z,ap,tgt,D=G.p[CPU]){
     if(tgt!=='player'&&threat(tgt)>2*Math.min(...bl.map(threat)))return bl.reduce((a,b)=>threat(b)<threat(a)?b:a);
     return null}const strong=bl.filter(b=>pw(b)>ap);if(strong.length)return strong[0];
   if(tgt==='player'&&(D.shields.length<=1||(z.c.kw.wb&&D.shields.length<=2)))return bl.reduce((a,b)=>pw(b)<pw(a)?b:a);return null}
-async function attack(s,z,tgt){const A=G.p[s],D=G.p[1-s];z.t=true;const ap=pw(z)+(z.c.kw.pa||0);
+async function attack(s,z,tgt){const A=G.p[s],D=G.p[1-s];z.atkd=G.turn;if(!z.c.kw.vig)z.t=true;const ap=pw(z)+(z.c.kw.pa||0);
   log(`${who(s)}の「${z.c.name}」が${tgt==='player'?who(1-s):'「'+tgt.c.name+'」'}を攻撃！`);render();
   if(z.c.kw.ae){log(`「${z.c.name}」の攻撃する時の能力！`);await resolveEff(s,z.c.kw.ae);if(G.win!=null||!A.bz.includes(z))return;if(tgt!=='player'&&!D.bz.includes(tgt)){render();return}}
   const bl=z.c.kw.unb?[]:D.bz.filter(b=>!b.t&&b.c.kw.blocker&&b!==tgt);let blk=null;
@@ -916,7 +942,7 @@ async function attack(s,z,tgt){const A=G.p[s],D=G.p[1-s];z.t=true;const ap=pw(z)
   if(blk){blk.t=true;log(`「${blk.c.name}」がブロック！`);await battle(z,ap,blk);render();return}
   if(tgt!=='player'){if(D.bz.includes(tgt))await battle(z,ap,tgt);render();return}
   if(!D.shields.length)return end(s,'ダイレクトアタック');
-  const n=Math.min(z.c.kw.tb?3:z.c.kw.wb?2:1,D.shields.length);log(`シールドを${n}枚ブレイク！`);
+  const n=Math.min(z.c.kw.world?99:z.c.kw.tb?3:z.c.kw.wb?2:1,D.shields.length);log(`シールドを${n}枚ブレイク！`);
   const broken=D.shields.splice(-n,n);for(const c of broken)await shieldBroken(1-s,c,z);render();
 }
 async function startTurn(s,first){
@@ -934,6 +960,12 @@ function cpuWant(c){const op=G.p[ME].bz,me=G.p[CPU].bz;
   if(c.eff==='destroyAny'||c.eff==='toMana')return op.length>0;
   if(c.eff==='destroyBlocker')return op.some(z=>z.c.kw.blocker);
   if(c.eff==='manaBurn'||c.eff==='manaBurn2')return G.p[ME].mana.length>0;
+  if(c.eff==='bounceAll')return op.length>=2||op.some(z=>threat(z)>=6);
+  if(c.eff==='destroyTapped')return op.some(z=>z.t);
+  if(c.eff==='reanimate')return G.p[CPU].grave.some(x=>x.type==='creature'&&x.cost<=6);
+  if(c.eff==='manaSummon')return G.p[CPU].mana.some(m=>m.c.type==='creature'&&m.c.cost<=4);
+  if(c.eff==='powerUpAll')return me.filter(canAttack).length>=2;
+  if(c.eff==='shieldBurn')return G.p[ME].shields.length>0;
   if(c.eff==='freeze'||c.eff==='freezeAll')return op.some(z=>!z.c.kw.na);
   if(c.eff==='sweep2000'||c.eff==='sweep3000'){const x=c.eff==='sweep2000'?2000:3000;return op.filter(z=>pw(z)<=x).length>=1}
   if(c.eff==='sweepAll1500')return op.filter(z=>pw(z)<=1500).length>me.filter(z=>pw(z)<=1500).length;
@@ -986,18 +1018,17 @@ async function sAttack(g,P){const O=G.p[ME];
     if(!tgt)continue;
     await attack(CPU,z,tgt);await sleep(700)}}
 async function cpuTurn(g){const P=G.p[CPU];await sleep(700);if(G!==g)return;
-  const ab=(typeof window!=='undefined'&&window.__ab&&window.__ab[G.lv])||(G.lv==='strong'?'sss':'nnn');
+  const ab=(typeof window!=='undefined'&&window.__ab&&window.__ab[G.lv])||(G.lv!=='normal'?'sss':'nnn');
   if(ab[0]==='s'?sCharge(P):nCharge(P))await sleep(600);if(G!==g)return;
   await (ab[1]==='s'?sPlay(g,P):nPlay(g,P));if(G!==g||G.win!=null)return;
   await (ab[2]==='s'?sAttack(g,P):nAttack(g,P));
 }
 async function startGame(){
-  if($('#cpuLv').value==='strong'){try{await loadTpl()}catch{}}
   const ids=myDeckIds();if(ids.length!==40){$('#deckNote').textContent='デッキが40枚ではない';return}
   leaveRoom();shownEnd=false;
   $('#modal').classList.remove('on');if(modalRes){const r=modalRes;modalRes=null;r(null)}
-  G0LV=$('#cpuLv').value==='strong'?'strong':'normal';
-  G={p:[mkP(ids),mkP(cpuDeck())],turn:0,side:0,charged:false,win:null,why:'',log:[],seq:0,lv:G0LV,names:['あなた',G0LV==='strong'?'強いCPU':'CPU']};busy=false;
+  G0LV=['strong','max'].includes($('#cpuLv').value)?$('#cpuLv').value:'normal';
+  G={p:[mkP(ids),mkP(cpuDeck())],turn:0,side:0,charged:false,win:null,why:'',log:[],seq:0,lv:G0LV,names:['あなた',G0LV==='max'?'最強CPU':G0LV==='strong'?'強いCPU':'CPU']};busy=false;
   $('#intro').hidden=true;$('#board').hidden=false;
   const f=rnd(0,1);log(`${who(f)}の先攻でスタート`);startTurn(f,true);
 }
@@ -1008,7 +1039,7 @@ function chips(P){return P.mana.map(m=>`<div class="mchip ${m.t?'t':''}" style="
 function bzHTML(P,mine){return P.bz.map(z=>cardHTML(z.c,{cls:`mini ${z.t?'tapped':''} ${z.s&&!z.c.kw.sa&&!z.c.kw.mf&&mine?'sick':''} ${z.frz>=G.turn?'frozen':''} ${mine&&G.side===ME&&canAttack(z)&&hasTarget(z,ME)&&G.win==null?'ready':''}`,attr:`data-z="${z.c.iid}"`})).join('')}
 function render(){
   if(!G)return;const me=G.p[ME],op=G.p[OPPS()],myT=G.side===ME&&G.win==null;
-  const oname=MODE==='online'?esc(G.names?.[OPPS()]||'相手'):(G.lv==='strong'?'相手（強いCPU）':'相手（CPU）');
+  const oname=MODE==='online'?esc(G.names?.[OPPS()]||'相手'):(G.lv==='max'?'相手（最強CPU）':G.lv==='strong'?'相手（強いCPU）':'相手（CPU）');
   $('#oppMeta').innerHTML=`<span>${oname}</span><span>手札 <b>${op.hand.length}</b></span><span>山札 <b>${op.deck.length}</b></span><span>墓地 <b>${op.grave.length}</b></span><span style="display:flex;gap:3px;--w:22px">${op.hand.map(()=>'<div class="back">雀</div>').join('')}</span>`;
   $('#oppSh').innerHTML=op.shields.map(()=>'<div class="back">盾</div>').join('');$('#oppMana').innerHTML=chips(op);
   $('#oppBz').innerHTML=bzHTML(op,false);$('#myBz').innerHTML=bzHTML(me,true);
