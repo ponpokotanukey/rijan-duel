@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ハイ＆ロー｜理雀裏</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0d12;--bg2:#2a1119;--line:#5a2433;--ink:#f6ecdf;--mut:#c6a9ae;--red:#e23b2e;--gold:#f0c24b;--blue:#4aa3ff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(ellipse at 50% -10%,#4a1624 0,var(--bg2) 40%,var(--bg) 100%) fixed;color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+h1,h2,.dg{font-family:"Dela Gothic One",sans-serif;font-weight:400;line-height:1.1;margin:0}
+.wrap{max-width:560px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+header h1{font-size:26px;letter-spacing:.04em}header h1 span{color:var(--gold)}
+a.back{color:var(--mut);text-decoration:none;font-size:14px;padding:10px 0}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:48px;padding:10px 18px;cursor:pointer;color:#1a0d12;background:var(--gold);touch-action:manipulation}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input[type=text]{font:inherit;min-height:48px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:#12070b;color:var(--ink);width:100%}
+.panel{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
+.mut{color:var(--mut);font-size:14px}
+#setup ol{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}
+#setup li{display:flex;gap:8px;align-items:center}
+#setup li .num{width:28px;text-align:center;color:var(--mut);font-weight:700}
+#setup li button{min-width:48px;padding:0}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.opt input{width:22px;height:22px;margin-top:2px;accent-color:var(--gold)}
+.rules{margin:0;padding-left:1.2em}.rules li{margin:4px 0}
+/* game */
+#game[hidden],#setup[hidden]{display:none}
+.turn{text-align:center;margin:6px 0 2px}
+.turn .who{font-size:34px;color:var(--gold);word-break:break-all}
+.turn .sub{color:var(--mut);font-size:14px;min-height:22px}
+.table{position:relative;display:flex;justify-content:center;align-items:center;gap:18px;margin:18px 0 10px;min-height:210px;perspective:900px}
+.stack{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.pc{width:130px;height:186px;border-radius:14px;background:#fffaf0;color:#1b1b1b;position:relative;box-shadow:0 10px 28px rgba(0,0,0,.45);font-family:"Dela Gothic One",sans-serif;flex:none}
+.pc.r{color:#c8231a}
+.pc .c1,.pc .c2{position:absolute;font-size:22px;line-height:1;text-align:center}
+.pc .c1{left:10px;top:10px}.pc .c2{right:10px;bottom:10px;transform:rotate(180deg)}
+.pc .c1 i,.pc .c2 i{display:block;font-style:normal;font-size:18px}
+.pc .mid{position:absolute;inset:0;display:grid;place-items:center;font-size:64px}
+.pc.back{background:repeating-linear-gradient(45deg,#7a1f33 0 8px,#5c1626 8px 16px);border:6px solid #fffaf0}
+.pc.back .mid{color:#f0c24b;font-size:40px}
+.flip{transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.3,1)}
+.flipper{position:relative;width:130px;height:186px}
+.flipper .face,.flipper .bk{position:absolute;inset:0;backface-visibility:hidden}
+.flipper .face{transform:rotateY(180deg)}
+.flipper.open{transform:rotateY(180deg)}
+.pileN{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:var(--red);color:#fff;border-radius:999px;padding:2px 12px;font-weight:900;font-size:14px;white-space:nowrap}
+.guess{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.guess button{min-height:76px;font-size:24px;font-family:"Dela Gothic One",sans-serif;font-weight:400;border-radius:16px}
+#hi{background:var(--red);color:#fff}#lo{background:var(--blue);color:#0b1a2a}
+.guess small{display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-size:13px;font-weight:700;opacity:.85}
+#passBtn{width:100%;margin-top:10px}
+.result{text-align:center;min-height:0;transition:.2s}
+.drink{position:fixed;inset:0;background:rgba(10,3,6,.82);display:grid;place-items:center;z-index:9;padding:24px}
+.drink[hidden]{display:none}
+.drink .box{background:var(--bg2);border:2px solid var(--red);border-radius:22px;padding:26px 22px;text-align:center;max-width:380px;width:100%;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.drink .big{font-size:64px;line-height:1;margin:8px 0;color:var(--gold)}
+.drink .nm{font-size:28px;color:var(--ink)}
+.drink p{margin:6px 0}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.ok{color:#7ee08a;font-weight:900}
+.board{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.board li{display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.04)}
+.board li.now{outline:2px solid var(--gold)}
+.board b{color:var(--gold)}
+.hist{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:12px;min-height:30px}
+.hist span{font-size:13px;background:#fffaf0;color:#1b1b1b;border-radius:5px;padding:2px 6px;font-weight:900}.hist span.r{color:#c8231a}
+.foot{text-align:center;color:var(--mut);font-size:12px;margin-top:22px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+@media (prefers-reduced-motion:reduce){.flip,.drink .box{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>ハイ<span>＆</span>ロー</h1><a class="back" href="./">← 理雀デュエルへ</a></header>
+
+<section id="setup">
+  <div class="panel">
+    <h2 style="font-size:18px;margin-bottom:10px">プレイヤー</h2>
+    <ol id="plist"></ol>
+    <div class="row"><input type="text" id="newName" maxlength="12" placeholder="名前を入れて追加" aria-label="プレイヤー名"><button id="addBtn" style="flex:0 0 auto">追加</button></div>
+    <p class="mut" id="pmsg" style="margin:8px 0 0">2人以上で始められる。スマホを回して遊ぶ。</p>
+  </div>
+  <div class="panel">
+    <h2 style="font-size:18px;margin-bottom:6px">ルール</h2>
+    <ol class="rules">
+      <li>場のカードより次が<b>ハイ（大きい）</b>か<b>ロー（小さい）</b>かを当てる</li>
+      <li>当たったらカードが場に積まれて、同じ人が続ける</li>
+      <li><b>3連続で当てたら次の人にパス</b>できる（場は積まれたまま）</li>
+      <li>外したら<b>場に積まれた枚数ぶん飲む</b>。場はリセットされて次の人へ</li>
+      <li>強さは 2 &lt; 3 &lt; … &lt; K &lt; A</li>
+    </ol>
+    <label class="opt"><input type="checkbox" id="optSame"><span>同じ数字は<b>セーフ</b>（オフなら外れ）</span></label>
+    <label class="opt"><input type="checkbox" id="optOdds" checked><span>ボタンに当たる確率を表示</span></label>
+    <label class="opt"><input type="checkbox" id="optAce"><span>Aを一番弱くする</span></label>
+  </div>
+  <button id="startBtn" style="width:100%;min-height:58px;font-size:20px" disabled>スタート</button>
+  <p class="foot">20歳未満の飲酒は禁止。ソフドリ・水でもOK。飲みすぎ注意、イッキ強要なし。</p>
+</section>
+
+<section id="game" hidden>
+  <div class="turn"><div class="mut">いまの番</div><div class="who dg" id="who"></div><div class="sub" id="sub"></div></div>
+  <div class="table">
+    <div style="position:relative"><div id="cur"></div><div class="pileN" id="pileN"></div></div>
+    <div class="flipper flip" id="flipper"><div class="bk"><div class="pc back"><div class="mid">雀</div></div></div><div class="face" id="nextFace"></div></div>
+  </div>
+  <div class="hist" id="hist" aria-label="場のカード"></div>
+  <div class="guess"><button id="hi">ハイ<small id="hiP"></small></button><button id="lo">ロー<small id="loP"></small></button></div>
+  <button id="passBtn" class="ghost" hidden>次の人にパス →</button>
+  <div class="panel" style="margin-top:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="font-size:16px">飲んだ杯数</h2><span class="mut" id="deckLeft"></span></div>
+    <ul class="board" id="board"></ul>
+  </div>
+  <div class="row"><button class="ghost" id="undoTurn">番を飛ばす</button><button class="ghost" id="endBtn">終了して設定へ</button></div>
+  <p class="foot">20歳未満の飲酒は禁止。ソフドリ・水でもOK。飲みすぎ注意。</p>
+</section>
+</div>
+
+<div class="drink" id="drink" hidden role="dialog" aria-modal="true" aria-labelledby="dName">
+  <div class="box">
+    <p class="mut">ハズレ！</p>
+    <div class="nm dg" id="dName"></div>
+    <div class="big dg" id="dNum"></div>
+    <p id="dTxt"></p>
+    <button id="dOk" style="width:100%;margin-top:12px">飲んだ → 次の人へ</button>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const SUITS=[['♠',0],['♥',1],['♦',1],['♣',0]];
+const RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let players=ls.get('hilo.players',[]);
+const opts=ls.get('hilo.opts',{same:false,odds:true,ace:false});
+$('#optSame').checked=opts.same;$('#optOdds').checked=opts.odds;$('#optAce').checked=opts.ace;
+['Same','Odds','Ace'].forEach(k=>$('#opt'+k).onchange=e=>{opts[k.toLowerCase()]=e.target.checked;ls.set('hilo.opts',opts);if(S)renderGame()});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function renderSetup(){
+  $('#plist').innerHTML=players.map((p,i)=>`<li><span class="num">${i+1}</span><input type="text" value="${esc(p)}" maxlength="12" data-i="${i}" aria-label="${i+1}人目の名前"><button class="ghost" data-up="${i}" aria-label="上へ" ${i?'':'disabled'}>↑</button><button class="ghost" data-del="${i}" aria-label="削除">×</button></li>`).join('');
+  $('#startBtn').disabled=players.length<2;
+  $('#pmsg').textContent=players.length<2?'2人以上で始められる。スマホを回して遊ぶ。':`${players.length}人。上から順に回る。`;
+  ls.set('hilo.players',players);
+}
+$('#plist').oninput=e=>{const i=e.target.dataset.i;if(i!=null){players[i]=e.target.value.trim()||`P${+i+1}`;ls.set('hilo.players',players)}};
+$('#plist').onclick=e=>{const d=e.target.dataset;if(d.del!=null){players.splice(+d.del,1);renderSetup()}else if(d.up!=null){const i=+d.up;[players[i-1],players[i]]=[players[i],players[i-1]];renderSetup()}};
+function add(){const v=$('#newName').value.trim();if(!v||players.length>=12)return;players.push(v);$('#newName').value='';renderSetup();$('#newName').focus()}
+$('#addBtn').onclick=add;$('#newName').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)add()};
+renderSetup();
+
+// ---- game ----
+let S=null,busy=false;
+const val=c=>opts.ace&&c.r===12?-1:c.r;
+function newDeck(){const d=[];SUITS.forEach((s,si)=>RANKS.forEach((r,ri)=>d.push({s:si,r:ri})));for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}return d}
+function draw(){if(!S.deck.length){S.deck=newDeck();S.reshuffled=true}return S.deck.pop()}
+function cardHTML(c){const [sy,red]=SUITS[c.s];const r=RANKS[c.r];return `<div class="pc${red?' r':''}" aria-label="${sy}${r}"><div class="c1">${r}<i>${sy}</i></div><div class="mid">${sy}</div><div class="c2">${r}<i>${sy}</i></div></div>`}
+function start(){
+  S={deck:newDeck(),turn:0,streak:0,drinks:players.map(()=>0),pile:[]};
+  S.pile=[draw()];
+  $('#setup').hidden=true;$('#game').hidden=false;renderGame();window.scrollTo(0,0);
+}
+function odds(){
+  const cur=val(S.pile.at(-1));let hi=0,lo=0,eq=0;
+  S.deck.forEach(c=>{const v=val(c);if(v>cur)hi++;else if(v<cur)lo++;else eq++});
+  const n=S.deck.length||52;const safe=opts.same?eq:0;
+  return {hi:Math.round((hi+safe)/n*100),lo:Math.round((lo+safe)/n*100)};
+}
+function renderGame(){
+  const p=players[S.turn];
+  $('#who').textContent=p;
+  $('#sub').innerHTML=S.streak?`<span class="ok">${S.streak}連続正解</span>${S.streak>=3?'　パスできる':`　あと${3-S.streak}回でパス可`}`:'場の数字より上か下か？';
+  $('#cur').innerHTML=cardHTML(S.pile.at(-1));
+  $('#pileN').textContent=`場 ${S.pile.length}枚`;
+  $('#nextFace').innerHTML='';$('#flipper').classList.remove('open');
+  $('#hist').innerHTML=S.pile.length>1?S.pile.map(c=>`<span class="${SUITS[c.s][1]?'r':''}">${SUITS[c.s][0]}${RANKS[c.r]}</span>`).join(''):'<span style="background:none;color:var(--mut);font-weight:400">外したら場の枚数ぶん飲む</span>';
+  const o=odds();$('#hiP').textContent=opts.odds?`当たり ${o.hi}%`:'';$('#loP').textContent=opts.odds?`当たり ${o.lo}%`:'';
+  $('#passBtn').hidden=S.streak<3;
+  $('#deckLeft').textContent=`山札 残り${S.deck.length}枚`;
+  const max=Math.max(...S.drinks);
+  $('#board').innerHTML=players.map((n,i)=>`<li class="${i===S.turn?'now':''}"><span>${esc(n)}${S.drinks[i]&&S.drinks[i]===max?' 👑':''}</span><b>${S.drinks[i]}杯</b></li>`).join('');
+  $('#hi').disabled=$('#lo').disabled=busy;
+}
+function guess(up){
+  if(busy)return;busy=true;renderGame();
+  const prev=S.pile.at(-1),nx=draw();
+  $('#nextFace').innerHTML=cardHTML(nx);
+  requestAnimationFrame(()=>$('#flipper').classList.add('open'));
+  const a=val(prev),b=val(nx);
+  const win=b===a?opts.same:(up?b>a:b<a);
+  setTimeout(()=>{
+    if(win){S.pile.push(nx);S.streak++;busy=false;renderGame();if(navigator.vibrate)navigator.vibrate(30)}
+    else{
+      const n=S.pile.length;S.drinks[S.turn]+=n;
+      $('#dName').textContent=players[S.turn];$('#dNum').textContent=`🍺 ×${n}`;
+      $('#dTxt').textContent=b===a?`同じ数字（${RANKS[nx.r]}）で外れ。場の${n}枚ぶん飲む。`:`${RANKS[nx.r]}だった。場の${n}枚ぶん飲む。`;
+      S.pile=[nx];S.streak=0;
+      $('#drink').hidden=false;$('#dOk').focus();if(navigator.vibrate)navigator.vibrate([80,60,80]);
+    }
+  },650);
+}
+function next(){S.turn=(S.turn+1)%players.length;S.streak=0;busy=false;renderGame()}
+$('#hi').onclick=()=>guess(true);$('#lo').onclick=()=>guess(false);
+$('#passBtn').onclick=()=>{if(!busy)next()};
+$('#undoTurn').onclick=()=>{if(!busy)next()};
+$('#dOk').onclick=()=>{$('#drink').hidden=true;next()};
+$('#startBtn').onclick=start;
+$('#endBtn').onclick=()=>{if(busy)return;S=null;$('#game').hidden=true;$('#setup').hidden=false;renderSetup()};
+document.addEventListener('keydown',e=>{if(!S||$('#game').hidden)return;if(!$('#drink').hidden){if(e.key==='Enter')$('#dOk').click();return}if(e.key==='ArrowUp')guess(true);if(e.key==='ArrowDown')guess(false)});
+</script>
+</body>
+</html>

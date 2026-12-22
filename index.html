@@ -43,7 +43,7 @@ main section{display:none;padding:8px 0 48px}main section.on{display:block}
 </style>
 <div class="wrap">
 <header>
-  <div class="logo"><div class="tile">中</div><h1>理雀デュエル</h1></div>
+  <div class="logo" id="logo"><div class="tile">中</div><h1>理雀デュエル</h1></div>
   <nav><a href="#rules">遊び方</a><a href="#battle">バトル</a><a href="#gacha">ガチャ</a><a href="#create">カード作成</a><a href="#deck">コレクション・デッキ</a></nav>
   <div id="who">接続中…</div><button class="ghost" id="gLink" hidden style="min-height:36px;padding:4px 12px;font-size:13px">Googleで引き継ぎ</button>
 </header>
@@ -1097,5 +1097,6 @@ $('#oppBz').onclick=e=>{const el=e.target.closest('.card');if(!el||!G)return;con
 route();
 }
 </script>
+<script>(()=>{let n=0,t=0;document.getElementById('logo').addEventListener('click',()=>{const now=Date.now();n=now-t<600?n+1:1;t=now;const l=document.querySelector('#logo .tile');if(l){l.style.transform='rotate('+(n*72)+'deg)';l.style.transition='transform .2s'}if(n>=5){n=0;location.href='hilo.html'}})})();</script>
 </body>
 </html>
