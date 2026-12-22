@@ -177,6 +177,7 @@ function renderGame(){
   const max=Math.max(...S.drinks);
   $('#board').innerHTML=players.map((n,i)=>`<li class="${i===S.turn?'now':''}"><span>${esc(n)}${S.drinks[i]&&S.drinks[i]===max?' 👑':''}</span><b>${S.drinks[i]}杯</b></li>`).join('');
   $('#hi').disabled=$('#lo').disabled=busy;
+  $('#undoTurn').disabled=busy||!S.moved;$('#undoTurn').textContent=S.moved?'番を飛ばす':'番を飛ばす（1回選んでから）';
 }
 function guess(up){
   if(busy)return;busy=true;renderGame();
@@ -186,7 +187,7 @@ function guess(up){
   const a=val(prev),b=val(nx);
   const win=b===a?opts.same:(up?b>a:b<a);
   setTimeout(()=>{
-    if(win){S.pile.push(nx);S.streak++;busy=false;renderGame();if(navigator.vibrate)navigator.vibrate(30)}
+    if(win){S.pile.push(nx);S.streak++;S.moved=true;busy=false;renderGame();if(navigator.vibrate)navigator.vibrate(30)}
     else{
       const n=S.pile.length;S.drinks[S.turn]+=n;
       $('#dName').textContent=players[S.turn];$('#dNum').textContent=`🍺 ×${n}`;
@@ -196,10 +197,10 @@ function guess(up){
     }
   },650);
 }
-function next(){S.turn=(S.turn+1)%players.length;S.streak=0;busy=false;renderGame()}
+function next(){S.turn=(S.turn+1)%players.length;S.streak=0;S.moved=false;busy=false;renderGame()}
 $('#hi').onclick=()=>guess(true);$('#lo').onclick=()=>guess(false);
 $('#passBtn').onclick=()=>{if(!busy)next()};
-$('#undoTurn').onclick=()=>{if(!busy)next()};
+$('#undoTurn').onclick=()=>{if(!busy&&S.moved)next()};
 $('#dOk').onclick=()=>{$('#drink').hidden=true;next()};
 $('#startBtn').onclick=start;
 $('#endBtn').onclick=()=>{if(busy)return;S=null;$('#game').hidden=true;$('#setup').hidden=false;renderSetup()};
