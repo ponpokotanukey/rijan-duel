@@ -73,6 +73,27 @@ input[type=text]{font:inherit;min-height:48px;padding:8px 12px;border-radius:12p
 .mode{background:rgba(255,255,255,.04);color:var(--ink);border:2px solid var(--line);text-align:left;padding:12px;display:flex;flex-direction:column;gap:4px;font-weight:400}
 .mode b{font-size:20px;font-weight:400}.mode span{font-size:12.5px;color:var(--mut);line-height:1.45}
 .mode[aria-checked=true]{border-color:var(--gold);background:rgba(240,194,75,.12)}.mode[aria-checked=true] b{color:var(--gold)}
+.dk{margin-top:12px;border:2px solid var(--line);border-radius:12px;padding:12px}
+.pc.jk{background:linear-gradient(135deg,#fffaf0,#ffe7a8);color:#7a1f33}.pc.jk .mid{font-size:30px;flex-direction:column;display:flex;align-items:center;justify-content:center;gap:4px}
+.sq{position:absolute;inset:0;animation:shake .12s linear infinite;animation-play-state:paused}
+.sq.go{animation-play-state:running}
+.sq .cover{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,0 100%);filter:drop-shadow(-4px -4px 6px rgba(0,0,0,.5))}
+.sq.go .cover{animation:peel 3s cubic-bezier(.5,0,.5,1) forwards}
+@keyframes peel{0%{clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,0 100%)}
+ 25%{clip-path:polygon(0 0,100% 0,100% 82%,82% 100%,0 100%)}
+ 42%{clip-path:polygon(0 0,100% 0,100% 78%,78% 100%,0 100%)}
+ 65%{clip-path:polygon(0 0,100% 0,100% 45%,45% 100%,0 100%)}
+ 80%{clip-path:polygon(0 0,100% 0,100% 40%,40% 100%,0 100%);opacity:1}
+ 100%{clip-path:polygon(0 0,100% 0,100% -100%,-100% 100%,0 100%);opacity:0}}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(1px,-1px)}75%{transform:translate(-1px,1px)}}
+#dim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:5;pointer-events:none;opacity:0;transition:opacity .4s}#dim.on{opacity:1}
+.table.dark{position:relative;z-index:6}.table.dark .flipper{box-shadow:0 0 44px rgba(240,194,75,.7);border-radius:14px}
+#boom{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:8}
+#boom[hidden]{display:none}
+#boom div{font-family:"Dela Gothic One",sans-serif;font-size:64px;color:var(--gold);text-align:center;line-height:1.05;text-shadow:0 0 18px #e23b2e,0 4px 0 #7a1f33;animation:boom .9s cubic-bezier(.2,1.6,.4,1) both}
+#boom small{display:block;font-size:22px;color:#fff;text-shadow:0 2px 8px #000}
+@keyframes boom{0%{transform:scale(.2) rotate(-10deg);opacity:0}100%{transform:none;opacity:1}}
+.pileN.up{animation:pop .5s}
 .modeTag{display:inline-block;font-size:12px;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:1px 10px;margin-bottom:4px}
 .res{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px;text-align:left}
 .res li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.05)}
@@ -96,8 +117,9 @@ input[type=text]{font:inherit;min-height:48px;padding:8px 12px;border-radius:12p
     <h2 style="font-size:18px;margin-bottom:10px">モード</h2>
     <div class="modes" role="radiogroup" aria-label="モード">
       <button class="mode" data-mode="kyoku" role="radio"><b class="dg">1局戦</b><span>外したらその場で飲む。山がなくなったら切り直して続く</span></button>
-      <button class="mode" data-mode="hanchan" role="radio"><b class="dg">半荘戦</b><span>山52枚で終了。負け杯は記録だけして、最後に一番少ない人との差分を飲む</span></button>
+      <button class="mode" data-mode="hanchan" role="radio"><b class="dg">半荘戦</b><span>山を使い切ったら終了。負け杯は記録だけして、最後に一番少ない人との差分を飲む</span></button>
     </div>
+    <label class="opt dk"><input type="checkbox" id="optDokkan"><span><b class="dg" style="font-size:18px;color:var(--red)">ドッカンモード</b><br><span class="mut">2・3・4・J・Q・Kで当てたら場の杯数が倍増（4とJは×2、3とQは×3、2とKは×4）。ジョーカー2枚入り：出たら無条件で勝ち、場はリセットして次の人へ</span></span></label>
   </div>
   <div class="panel">
     <h2 style="font-size:18px;margin-bottom:6px">ルール</h2>
@@ -105,7 +127,7 @@ input[type=text]{font:inherit;min-height:48px;padding:8px 12px;border-radius:12p
       <li>場のカードより次が<b>ハイ（大きい）</b>か<b>ロー（小さい）</b>かを当てる</li>
       <li>当たったらカードが場に積まれて、同じ人が続ける</li>
       <li><b>3連続で当てたら次の人にパス</b>できる（場は積まれたまま）</li>
-      <li>外したら<b>場に積まれた枚数ぶん飲む</b>。場はリセットされて次の人へ</li>
+      <li>外したら<b>場の杯数ぶん飲む</b>（当たるたびに1杯ずつ増える）。場はリセットされて次の人へ</li>
       <li>強さは 2 &lt; 3 &lt; … &lt; K &lt; A</li>
     </ol>
     <label class="opt"><input type="checkbox" id="optSame"><span>同じ数字は<b>セーフ</b>（オフなら外れ）</span></label>
@@ -134,6 +156,8 @@ input[type=text]{font:inherit;min-height:48px;padding:8px 12px;border-radius:12p
 </section>
 </div>
 
+<div id="dim"></div>
+<div id="boom" hidden aria-live="assertive"><div id="boomTxt"></div></div>
 <div class="drink" id="result" hidden role="dialog" aria-modal="true" aria-labelledby="rTitle">
   <div class="box" style="border-color:var(--gold)">
     <p class="mut">山を使い切った</p>
@@ -159,11 +183,11 @@ const SUITS=[['♠',0],['♥',1],['♦',1],['♣',0]];
 const RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let N=Math.min(12,Math.max(2,ls.get('hilo.n',4)));let players=[];
-const opts=ls.get('hilo.opts',{same:false,odds:true,ace:false});if(!opts.mode)opts.mode='kyoku';
+const opts=ls.get('hilo.opts',{same:false,odds:true,ace:false,dokkan:false});if(!opts.mode)opts.mode='kyoku';
 function renderMode(){document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-checked',b.dataset.mode===opts.mode))}
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{opts.mode=b.dataset.mode;ls.set('hilo.opts',opts);renderMode()});renderMode();
-$('#optSame').checked=opts.same;$('#optOdds').checked=opts.odds;$('#optAce').checked=opts.ace;
-['Same','Odds','Ace'].forEach(k=>$('#opt'+k).onchange=e=>{opts[k.toLowerCase()]=e.target.checked;ls.set('hilo.opts',opts);if(S)renderGame()});
+$('#optSame').checked=opts.same;$('#optOdds').checked=opts.odds;$('#optAce').checked=opts.ace;$('#optDokkan').checked=!!opts.dokkan;
+['Same','Odds','Ace','Dokkan'].forEach(k=>$('#opt'+k).onchange=e=>{opts[k.toLowerCase()]=e.target.checked;ls.set('hilo.opts',opts);if(S)renderGame()});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function renderSetup(){
@@ -176,19 +200,22 @@ renderSetup();
 // ---- game ----
 let S=null,busy=false;
 const val=c=>opts.ace&&c.r===12?-1:c.r;
-function newDeck(){const d=[];SUITS.forEach((s,si)=>RANKS.forEach((r,ri)=>d.push({s:si,r:ri})));for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}return d}
-function draw(){if(!S.deck.length){S.deck=newDeck();S.reshuffled=true}return S.deck.pop()}
-function cardHTML(c){const [sy,red]=SUITS[c.s];const r=RANKS[c.r];return `<div class="pc${red?' r':''}" aria-label="${sy}${r}"><div class="c1">${r}<i>${sy}</i></div><div class="mid">${sy}</div><div class="c2">${r}<i>${sy}</i></div></div>`}
+const MULT={0:4,1:3,2:2,9:2,10:3,11:4};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function newDeck(jk){const d=[];SUITS.forEach((s,si)=>RANKS.forEach((r,ri)=>d.push({s:si,r:ri})));if(jk)d.push({j:1,s:0,r:-9},{j:1,s:1,r:-9});for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}return d}
+function draw(){if(!S.deck.length){S.deck=newDeck(S.dokkan);S.reshuffled=true}return S.deck.pop()}
+function drawBase(){let c;do{if(!S.deck.length){if(S.hanchan)return null;S.deck=newDeck(S.dokkan)}c=S.deck.pop()}while(c.j);return c}
+function cardHTML(c){if(c.j)return `<div class="pc jk" aria-label="ジョーカー"><div class="c1">JK</div><div class="mid"><span style="font-size:56px">🃏</span><span>JOKER</span></div><div class="c2">JK</div></div>`;const [sy,red]=SUITS[c.s];const r=RANKS[c.r];return `<div class="pc${red?' r':''}" aria-label="${sy}${r}"><div class="c1">${r}<i>${sy}</i></div><div class="mid">${sy}</div><div class="c2">${r}<i>${sy}</i></div></div>`}
 function start(){
   $('#result').hidden=true;
-  S={hanchan:opts.mode==='hanchan',deck:newDeck(),turn:0,streak:0,drinks:players.map(()=>0),pile:[]};
-  S.pile=[draw()];
+  S={hanchan:opts.mode==='hanchan',dokkan:!!opts.dokkan,turn:0,streak:0,stake:1,drinks:players.map(()=>0),pile:[]};S.deck=newDeck(S.dokkan);
+  S.pile=[drawBase()];
   $('#setup').hidden=true;$('#game').hidden=false;renderGame();window.scrollTo(0,0);
 }
 function odds(){
   const cur=val(S.pile.at(-1));let hi=0,lo=0,eq=0;
-  S.deck.forEach(c=>{const v=val(c);if(v>cur)hi++;else if(v<cur)lo++;else eq++});
-  const n=S.deck.length||52;const safe=opts.same?eq:0;
+  S.deck.forEach(c=>{if(c.j){hi++;lo++;return}const v=val(c);if(v>cur)hi++;else if(v<cur)lo++;else eq++});
+  const n=S.deck.length||(S.dokkan?54:52);const safe=opts.same?eq:0;
   return {hi:Math.round((hi+safe)/n*100),lo:Math.round((lo+safe)/n*100)};
 }
 function renderGame(){
@@ -196,37 +223,58 @@ function renderGame(){
   $('#who').textContent=p;
   $('#sub').innerHTML=S.streak?`<span class="ok">${S.streak}連続正解</span>${S.streak>=3?'　パスできる':`　あと${3-S.streak}回でパス可`}`:'場の数字より上か下か？';
   $('#cur').innerHTML=cardHTML(S.pile.at(-1));
-  $('#pileN').textContent=`場 ${S.pile.length}枚`;
+  $('#pileN').textContent=`場 ${S.stake}杯`;
   $('#nextFace').innerHTML='';$('#flipper').classList.remove('open');
-  $('#hist').innerHTML=S.pile.length>1?S.pile.map(c=>`<span class="${SUITS[c.s][1]?'r':''}">${SUITS[c.s][0]}${RANKS[c.r]}</span>`).join(''):'<span style="background:none;color:var(--mut);font-weight:400">外したら場の枚数ぶん飲む</span>';
+  $('#hist').innerHTML=S.pile.length>1?S.pile.map(c=>`<span class="${SUITS[c.s][1]?'r':''}">${SUITS[c.s][0]}${RANKS[c.r]}</span>`).join(''):`<span style="background:none;color:var(--mut);font-weight:400">外したら場の杯数ぶん飲む${S.dokkan?'｜ドッカンモード':''}</span>`;
   const o=odds();$('#hiP').textContent=opts.odds?`当たり ${o.hi}%`:'';$('#loP').textContent=opts.odds?`当たり ${o.lo}%`:'';
   $('#passBtn').hidden=S.streak<3;
   $('#deckLeft').textContent=S.hanchan?`山 残り${S.deck.length}枚で終了`:`山札 残り${S.deck.length}枚`;
-  $('#modeTag').textContent=S.hanchan?'半荘戦':'1局戦';$('#boardTitle').textContent=S.hanchan?'負け杯（最後に精算）':'飲んだ杯数';
+  $('#modeTag').textContent=(S.hanchan?'半荘戦':'1局戦')+(S.dokkan?'・ドッカン':'');$('#boardTitle').textContent=S.hanchan?'負け杯（最後に精算）':'飲んだ杯数';
   const max=Math.max(...S.drinks);
   $('#board').innerHTML=players.map((n,i)=>`<li class="${i===S.turn?'now':''}"><span>${esc(n)}${S.drinks[i]&&S.drinks[i]===max?' 👑':''}</span><b>${S.drinks[i]}杯</b></li>`).join('');
   $('#hi').disabled=$('#lo').disabled=busy;
   $('#undoTurn').disabled=busy||!S.moved;$('#undoTurn').textContent=S.moved?'番を飛ばす':'番を飛ばす（1回選んでから）';
 }
-function guess(up){
+async function boom(html,ms=1300){$('#boomTxt').innerHTML=html;$('#boom').hidden=false;if(navigator.vibrate)navigator.vibrate([60,40,60,40,200]);await sleep(ms);$('#boom').hidden=true}
+async function squeeze(nx){
+  // ゆっくり絞ってめくる
+  $('#nextFace').innerHTML='';
+  const fl=$('#flipper');fl.style.transition='none';fl.classList.remove('open');
+  const sq=document.createElement('div');sq.className='sq';sq.innerHTML=cardHTML(nx)+'<div class="cover"><div class="pc back"><div class="mid">雀</div></div></div>';
+  fl.querySelector('.bk').style.visibility='hidden';fl.appendChild(sq);
+  $('.table').classList.add('dark');$('#dim').classList.add('on');await sleep(500);
+  sq.classList.add('go');await sleep(3100);
+  $('.table').classList.remove('dark');$('#dim').classList.remove('on');return ()=>{sq.remove();fl.querySelector('.bk').style.visibility='';fl.style.transition=''};
+}
+async function guess(up){
   if(busy)return;busy=true;renderGame();
   const prev=S.pile.at(-1),nx=draw();
-  $('#nextFace').innerHTML=cardHTML(nx);
-  requestAnimationFrame(()=>$('#flipper').classList.add('open'));
-  const a=val(prev),b=val(nx);
-  const win=b===a?opts.same:(up?b>a:b<a);
-  setTimeout(()=>{
-    if(win){S.pile.push(nx);S.streak++;S.moved=true;busy=false;renderGame();if(navigator.vibrate)navigator.vibrate(30);if(S.hanchan&&!S.deck.length)setTimeout(finish,500)}
-    else{
-      const n=S.pile.length;S.drinks[S.turn]+=n;
-      $('#dName').textContent=players[S.turn];$('#dNum').textContent=S.hanchan?`+${n}杯`:`🍺 ×${n}`;
-      const why=b===a?`同じ数字（${RANKS[nx.r]}）で外れ。`:`${RANKS[nx.r]}だった。`;
-      $('#dTxt').textContent=S.hanchan?`${why}負け杯に${n}杯記録（合計${S.drinks[S.turn]}杯）。今は飲まない。`:`${why}場の${n}枚ぶん飲む。`;
-      $('#dOk').textContent=S.hanchan?(S.deck.length?'記録した → 次の人へ':'記録した → 精算へ'):'飲んだ → 次の人へ';
-      S.pile=[nx];S.streak=0;
-      $('#drink').hidden=false;$('#dOk').focus();if(navigator.vibrate)navigator.vibrate([80,60,80]);
-    }
-  },650);
+  const a=val(prev),b=nx.j?0:val(nx);
+  const win=nx.j?true:(b===a?opts.same:(up?b>a:b<a));
+  const dk=S.dokkan&&win&&(nx.j||MULT[nx.r]);
+  let cleanup=null;
+  if(dk){cleanup=await squeeze(nx)}
+  else{$('#nextFace').innerHTML=cardHTML(nx);requestAnimationFrame(()=>$('#flipper').classList.add('open'));await sleep(650)}
+  if(nx.j){
+    await boom(`ジョーカー！<small>無条件で勝ち。場${S.stake}杯はリセット</small>`,1800);cleanup&&cleanup();
+    const base=drawBase();S.pile=[base||prev];S.stake=1;
+    if(S.hanchan&&(!base||!S.deck.length)){busy=false;renderGame();finish();return}
+    next();return;
+  }
+  if(win){
+    S.pile.push(nx);S.stake++;S.streak++;S.moved=true;
+    if(dk){const m=MULT[nx.r];const before=S.stake;S.stake*=m;await boom(`ドッカン！ ×${m}<small>場 ${before}杯 → ${S.stake}杯</small>`,1600)}
+    cleanup&&cleanup();busy=false;renderGame();if(dk){const e=$('#pileN');e.classList.remove('up');void e.offsetWidth;e.classList.add('up')}
+    if(navigator.vibrate&&!dk)navigator.vibrate(30);if(S.hanchan&&!S.deck.length)setTimeout(finish,500);
+    return;
+  }
+  const n=S.stake;S.drinks[S.turn]+=n;
+  $('#dName').textContent=players[S.turn];$('#dNum').textContent=S.hanchan?`+${n}杯`:`🍺 ×${n}`;
+  const why=b===a?`同じ数字（${RANKS[nx.r]}）で外れ。`:`${RANKS[nx.r]}だった。`;
+  $('#dTxt').textContent=S.hanchan?`${why}負け杯に${n}杯記録（合計${S.drinks[S.turn]}杯）。今は飲まない。`:`${why}場の${n}杯ぶん飲む。`;
+  $('#dOk').textContent=S.hanchan?(S.deck.length?'記録した → 次の人へ':'記録した → 精算へ'):'飲んだ → 次の人へ';
+  S.pile=[nx];S.streak=0;S.stake=1;
+  $('#drink').hidden=false;$('#dOk').focus();if(navigator.vibrate)navigator.vibrate([80,60,80]);
 }
 function next(){S.turn=(S.turn+1)%players.length;S.streak=0;S.moved=false;busy=false;renderGame()}
 $('#hi').onclick=()=>guess(true);$('#lo').onclick=()=>guess(false);
