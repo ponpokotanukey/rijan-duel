@@ -535,9 +535,14 @@ function renderRules(){if(!$('#rules').classList.contains('on'))return;$('#anatC
 function renderAll(){renderRules();renderDeckSel();renderGachaInfo();renderAllCards();renderCollection();renderDeck()}
 
 /* ---------- decks / collection ---------- */
-const PRACTICE=(()=>{const o={};BUILTIN.forEach(c=>o[c.id]=1);['b13'].forEach(id=>o[id]=2);return o})();
-const deckIds=cards=>Object.entries(cards).flatMap(([id,n])=>CARDS[id]?Array(n).fill(id):[]);
-const deckSize=cards=>Object.entries(cards).reduce((a,[id,n])=>a+(CARDS[id]?n:0),0);
+// 初期カード（b01〜）は使用停止。所持データは消さずに無視する
+const isBuiltin=id=>/^b\d+$/.test(String(id));
+const usable=id=>!!CARDS[id]&&!isBuiltin(id);
+const UPOOL=()=>POOL.filter(c=>!isBuiltin(c.id));
+const deckIds=cards=>Object.entries(cards).flatMap(([id,n])=>usable(id)?Array(n).fill(id):[]);
+const deckSize=cards=>Object.entries(cards).reduce((a,[id,n])=>a+(usable(id)?n:0),0);
+function poolDeck(){const P=UPOOL();if(!P.length)return [];const civs=shuffle(Object.keys(CIV)).slice(0,2);const av=P.filter(c=>civs.includes(c.civ)).map(c=>({c,max:3}));
+  const r=autoBuild(av.length>=14?av:P.map(c=>({c,max:3})));let ids=deckIds(r.cards);let k=0;while(ids.length<40){ids.push(P[k%P.length].id);k++}return ids.slice(0,40)}
 function autoBuild(avail){ // avail [{c,max}]
   const by={};avail.forEach(a=>by[a.c.civ]=(by[a.c.civ]||0)+a.max);
   const civs=Object.keys(by).sort((a,b)=>by[b]-by[a]).slice(0,2);
@@ -548,13 +553,13 @@ function autoBuild(avail){ // avail [{c,max}]
 function renderDeckSel(){
   const s=$('#deckSel'),cur=s.value;
   const valid=PROF.decks.filter(d=>deckSize(d.cards)===40);
-  s.innerHTML=`<option value="practice">練習デッキ（基本カード）</option>`+valid.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
+  s.innerHTML=`<option value="practice">練習デッキ（みんなのカードからおまかせ）</option>`+valid.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
   if([...s.options].some(o=>o.value===cur))s.value=cur;
   $('#deckNote').textContent=PROF.decks.length>valid.length?'40枚ちょうどのデッキだけ選べる':'';
 }
 let civFilter='all',cur=null;
 function newDeck(){cur={id:'d'+Date.now().toString(36),name:'デッキ'+(PROF.decks.length+1),cards:{}}}
-function ownedList(){return Object.entries(PROF.collection).filter(([id])=>CARDS[id]).map(([id,n])=>({c:CARDS[id],n}))}
+function ownedList(){return Object.entries(PROF.collection).filter(([id])=>usable(id)).map(([id,n])=>({c:CARDS[id],n}))}
 function renderCollection(){
   if(!$('#deck').classList.contains('on'))return;
   $('#civF').innerHTML=[['all','すべて'],...Object.entries(CIV).map(([k,v])=>[k,v.n])].map(([k,n])=>`<button data-c="${k}" aria-pressed="${civFilter===k}">${n}</button>`).join('');
@@ -564,14 +569,17 @@ function renderCollection(){
 }
 function renderDeck(){
   if(!$('#deck').classList.contains('on'))return;
-  if(!cur){cur=PROF.decks[0]?JSON.parse(JSON.stringify(PROF.decks[0])):null;if(!cur)newDeck()}
+  if(cur&&cur.auto&&!Object.keys(cur.cards).length&&PROF.decks.length)cur=null;
+  if(!cur){cur=PROF.decks[0]?JSON.parse(JSON.stringify(PROF.decks[0])):null;if(!cur){newDeck();cur.auto=true}}
   const s=$('#dSel');s.innerHTML=PROF.decks.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')+(PROF.decks.some(d=>d.id===cur.id)?'':`<option value="${esc(cur.id)}">${esc(cur.name)}（未保存）</option>`);s.value=cur.id;
   if(document.activeElement!==$('#dName'))$('#dName').value=cur.name;
   const n=deckSize(cur.cards);$('#dCount').textContent=n;$('#dCount').classList.toggle('ok',n===40);
-  const rows=Object.entries(cur.cards).filter(([id])=>CARDS[id]).map(([id,k])=>({c:CARDS[id],k})).sort((a,b)=>a.c.cost-b.c.cost);
+  const gone=Object.entries(cur.cards).reduce((a,[id,k])=>a+(isBuiltin(id)?k:0),0);if(gone&&(!$('#dMsg').textContent||$('#dMsg').textContent==='カードをクリックで追加。'))$('#dMsg').textContent=`初期カード${gone}枚は使えなくなったので除外した。空いた分を入れ直してね。`;
+  const rows=Object.entries(cur.cards).filter(([id])=>usable(id)).map(([id,k])=>({c:CARDS[id],k})).sort((a,b)=>a.c.cost-b.c.cost);
   $('#dList').innerHTML=rows.length?rows.map(r=>`<li style="--cv:${CIV[r.c.civ].c}"><span class="c">${r.c.cost}</span><span class="n">${esc(r.c.name)}</span><span>×${r.k}</span><button class="ghost" data-m="${esc(r.c.id)}" aria-label="減らす">−</button><button class="ghost" data-p="${esc(r.c.id)}" aria-label="増やす">＋</button></li>`).join(''):'<li class="note">空っぽ</li>';
 }
 function addToDeck(id,d=1){
+  if(isBuiltin(id)){$('#dMsg').textContent='初期カードはデッキに使えない';return}
   const own=PROF.collection[id]||0,now=cur.cards[id]||0,nx=now+d;
   if(d>0&&(deckSize(cur.cards)>=40||nx>Math.min(4,own))){$('#dMsg').textContent=deckSize(cur.cards)>=40?'40枚に達している':nx>4?'同じカードは4枚まで':'所持枚数を超える';return}
   if(nx<=0)delete cur.cards[id];else cur.cards[id]=nx;$('#dMsg').textContent='';renderDeck();
@@ -767,7 +775,7 @@ function strongDeck(){
   for(const[lo,hi,n]of want){let k=0;for(const x of cand){if(k>=n)break;if(x.c.cost<lo||x.c.cost>hi)continue;const before=ids.length;add(x.c,Math.min(x.c.id.startsWith('t')?2:3,n-k));k+=ids.length-before}}
   for(const x of cand){if(ids.length>=40)break;add(x.c,2)}
   while(ids.length<40)ids.push(pick(POOL).id);return ids.slice(0,40)}
-function cpuDeck(){if(G0LV==='max')return bossDeck2();if(G0LV==='strong')return (typeof window!=='undefined'&&window.__sdm)?strongDeck():bossDeck();const civs=shuffle(Object.keys(CIV)).slice(0,2);const av=POOL.filter(c=>civs.includes(c.civ)).map(c=>({c,max:3}));const r=autoBuild(av.length>=14?av:POOL.map(c=>({c,max:3})));let ids=deckIds(r.cards);while(ids.length<40)ids.push(pick(POOL).id);return ids}
+function cpuDeck(){if(G0LV==='max')return bossDeck2();if(G0LV==='strong')return (typeof window!=='undefined'&&window.__sdm)?strongDeck():bossDeck();const ids=poolDeck();return ids.length===40?ids:[...ids,...Array(40-ids.length).fill('x01')]}
 function log(t){G.log.unshift(t);if(G.log.length>60)G.log.pop();renderLog()}
 function renderLog(){const L=$('#log');L.hidden=false;L.innerHTML=G.log.map(x=>`<li>${esc(fmt(x))}</li>`).join('')}
 const pw=z=>z.c.power+(z.bufT===G.turn?(z.buf||0):0);
@@ -813,7 +821,7 @@ function onRoom(d){
     ask(fmt(q.title),fmt(q.sub),labels.map((l,i)=>({l:fmt(l),v:i,red:i===0})),card?cardPrev(card):'').then(i=>FB.updateRoom(ROOM,{res:{id:q.id,i:i??labels.length-1}}).catch(()=>{}))}
 }
 function leaveRoom(){if(roomOff){roomOff();roomOff=null}ROOM=null;MODE='cpu';ME=0;waiters.forEach(f=>f(0));waiters.clear();$('#roomNote').hidden=true}
-function myDeckIds(){const v=$('#deckSel').value;const d=PROF.decks.find(x=>x.id===v);return d?deckIds(d.cards):deckIds(PRACTICE)}
+function myDeckIds(){const v=$('#deckSel').value;const d=PROF.decks.find(x=>x.id===v);if(d)return deckIds(d.cards);const pd=poolDeck();if(pd.length)return pd;const o=[];BUILTIN.forEach(c=>o.push(c.id));o.push('b13');return o.slice(0,40)}
 async function hostRoom(){
   if(!FB||!UID){$('#deckNote').textContent='サーバーに接続できていない';return}
   const ids=myDeckIds();if(ids.length!==40){$('#deckNote').textContent='デッキが40枚ではない';return}
@@ -840,7 +848,7 @@ async function joinRoom(){
   roomOff=FB.watchRoom(code,onRoom,()=>{$('#roomNote').textContent='部屋との接続が切れた'});
 }
 function hostStart(d){
-  const d0=(d.deck0||[]).map(String),d1=(d.deck1||[]).map(String);
+  const d0=(d.deck0||[]).map(String).filter(id=>!isBuiltin(id)),d1=(d.deck1||[]).map(String).filter(id=>!isBuiltin(id));
   G={p:[mkP(d0),mkP(d1)],turn:0,side:0,charged:false,win:null,why:'',log:[],seq:0,names:[String(d.name0||'名無し').slice(0,12),String(d.name1||'名無し').slice(0,12)]};busy=false;
   $('#roomNote').hidden=true;$('#intro').hidden=true;$('#board').hidden=false;
   const f=rnd(0,1);log(`${who(f)}の先攻でスタート`);startTurn(f,true);
