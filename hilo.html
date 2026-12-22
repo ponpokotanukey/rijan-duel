@@ -23,10 +23,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 input[type=text]{font:inherit;min-height:48px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:#12070b;color:var(--ink);width:100%}
 .panel{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
 .mut{color:var(--mut);font-size:14px}
-#setup ol{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}
-#setup li{display:flex;gap:8px;align-items:center}
-#setup li .num{width:28px;text-align:center;color:var(--mut);font-weight:700}
-#setup li button{min-width:48px;padding:0}
 .opt{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
 .opt input{width:22px;height:22px;margin-top:2px;accent-color:var(--gold)}
 .rules{margin:0;padding-left:1.2em}.rules li{margin:4px 0}
@@ -72,6 +68,7 @@ input[type=text]{font:inherit;min-height:48px;padding:8px 12px;border-radius:12p
 .hist{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:12px;min-height:30px}
 .hist span{font-size:13px;background:#fffaf0;color:#1b1b1b;border-radius:5px;padding:2px 6px;font-weight:900}.hist span.r{color:#c8231a}
 .foot{text-align:center;color:var(--mut);font-size:12px;margin-top:22px}
+.stepper{display:flex;align-items:center;justify-content:center;gap:18px}.stepper button{width:64px;height:64px;font-size:30px;padding:0;border-radius:50%}.cnt{font-size:56px;min-width:110px;text-align:center;color:var(--gold)}.cnt small{font-size:20px;margin-left:4px;color:var(--ink)}
 .row{display:flex;gap:10px}.row>*{flex:1}
 @media (prefers-reduced-motion:reduce){.flip,.drink .box{transition:none;animation:none}}
 </style>
@@ -82,10 +79,9 @@ input[type=text]{font:inherit;min-height:48px;padding:8px 12px;border-radius:12p
 
 <section id="setup">
   <div class="panel">
-    <h2 style="font-size:18px;margin-bottom:10px">プレイヤー</h2>
-    <ol id="plist"></ol>
-    <div class="row"><input type="text" id="newName" maxlength="12" placeholder="名前を入れて追加" aria-label="プレイヤー名"><button id="addBtn" style="flex:0 0 auto">追加</button></div>
-    <p class="mut" id="pmsg" style="margin:8px 0 0">2人以上で始められる。スマホを回して遊ぶ。</p>
+    <h2 style="font-size:18px;margin-bottom:10px">参加人数</h2>
+    <div class="stepper"><button class="ghost" id="minus" aria-label="1人減らす">−</button><div class="cnt dg" aria-live="polite"><span id="pcount">4</span><small>人</small></div><button class="ghost" id="plus" aria-label="1人増やす">＋</button></div>
+    <p class="mut" style="margin:10px 0 0;text-align:center">座っている順に1番、2番…と回す。スマホを回して遊ぶ。</p>
   </div>
   <div class="panel">
     <h2 style="font-size:18px;margin-bottom:6px">ルール</h2>
@@ -137,22 +133,17 @@ const $=s=>document.querySelector(s);
 const SUITS=[['♠',0],['♥',1],['♦',1],['♣',0]];
 const RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let players=ls.get('hilo.players',[]);
+let N=Math.min(12,Math.max(2,ls.get('hilo.n',4)));let players=[];
 const opts=ls.get('hilo.opts',{same:false,odds:true,ace:false});
 $('#optSame').checked=opts.same;$('#optOdds').checked=opts.odds;$('#optAce').checked=opts.ace;
 ['Same','Odds','Ace'].forEach(k=>$('#opt'+k).onchange=e=>{opts[k.toLowerCase()]=e.target.checked;ls.set('hilo.opts',opts);if(S)renderGame()});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function renderSetup(){
-  $('#plist').innerHTML=players.map((p,i)=>`<li><span class="num">${i+1}</span><input type="text" value="${esc(p)}" maxlength="12" data-i="${i}" aria-label="${i+1}人目の名前"><button class="ghost" data-up="${i}" aria-label="上へ" ${i?'':'disabled'}>↑</button><button class="ghost" data-del="${i}" aria-label="削除">×</button></li>`).join('');
-  $('#startBtn').disabled=players.length<2;
-  $('#pmsg').textContent=players.length<2?'2人以上で始められる。スマホを回して遊ぶ。':`${players.length}人。上から順に回る。`;
-  ls.set('hilo.players',players);
+  $('#pcount').textContent=N;$('#minus').disabled=N<=2;$('#plus').disabled=N>=12;
+  players=Array.from({length:N},(_,i)=>`${i+1}番の人`);ls.set('hilo.n',N);$('#startBtn').disabled=false;
 }
-$('#plist').oninput=e=>{const i=e.target.dataset.i;if(i!=null){players[i]=e.target.value.trim()||`P${+i+1}`;ls.set('hilo.players',players)}};
-$('#plist').onclick=e=>{const d=e.target.dataset;if(d.del!=null){players.splice(+d.del,1);renderSetup()}else if(d.up!=null){const i=+d.up;[players[i-1],players[i]]=[players[i],players[i-1]];renderSetup()}};
-function add(){const v=$('#newName').value.trim();if(!v||players.length>=12)return;players.push(v);$('#newName').value='';renderSetup();$('#newName').focus()}
-$('#addBtn').onclick=add;$('#newName').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)add()};
+$('#minus').onclick=()=>{if(N>2){N--;renderSetup()}};$('#plus').onclick=()=>{if(N<12){N++;renderSetup()}};
 renderSetup();
 
 // ---- game ----
