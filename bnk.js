@@ -47,6 +47,7 @@ export async function connect() {
     setAnswer: (id, answer) => updateDoc(doc(db, 'bnk_q', id), { answer }),
     deleteQ: id => deleteDoc(doc(db, 'bnk_q', id)),
     answer: (q, name, text) => setDoc(doc(db, 'bnk_a', `${q}_${uid}`), { q, uid, name, text, at: Date.now(), hit: false }),
+    deleteAns: q => deleteDoc(doc(db, 'bnk_a', `${q}_${uid}`)),
     setHit: (id, hit) => updateDoc(doc(db, 'bnk_a', id), { hit }),
   };
 }

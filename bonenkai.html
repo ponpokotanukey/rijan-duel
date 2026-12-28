@@ -319,7 +319,7 @@ function renderFuture(){
   box.innerHTML=qs.map(q=>{
     const ans=ANS.filter(a=>a.q===q.id);const mine=ans.find(a=>a.uid===UID);const om=openMs(q);const revealed=q.answer!=null;const canOpen=now>=om||q.by===UID;
     const days=Math.max(0,Math.ceil((om-now)/86400000));
-    let h=`<div class="q" data-q="${esc(q.id)}">${q.by===UID&&!ans.length?`<button class="del" data-delq aria-label="お題を削除">×</button>`:''}
+    let h=`<div class="q" data-q="${esc(q.id)}">${q.by===UID?`<button class="del" data-delq aria-label="お題を削除">×</button>`:''}
       <span class="seal${revealed?' open':''}">${revealed?'✓ 答え合わせ済み':now>=om?'🔓 開封できる':'🔒 開封まであと'+days+'日'}</span>
       <h3>${esc(q.text)}</h3><div class="mut" style="font-size:12px">出題：${esc(q.byName||'名無し')}・開封日 ${fmtDate(om)}・回答${ans.length}件</div>`;
     if(!revealed){
@@ -348,7 +348,7 @@ $('#qList').onclick=async e=>{
       if(q.choices?.length&&!q.choices.includes(v)){alert('選択肢のどれかをそのまま入れて：'+q.choices.join(' / '));return}
       if(v&&confirm(`正解「${v}」で答え合わせする？（全員の回答が公開される）`)){inp.blur();await API.setAnswer(qid,v)}}
     else if(t.dataset.hit)await API.setHit(t.dataset.hit,t.dataset.v==='1');
-    else if(t.hasAttribute('data-delq')){if(confirm('このお題を削除する？'))await API.deleteQ(qid)}
+    else if(t.hasAttribute('data-delq')){if(confirm(ANS.some(a=>a.q===qid)?'このお題を削除する？（集まった回答も見えなくなる）':'このお題を削除する？')){if(ANS.some(a=>a.q===qid&&a.uid===UID))await API.deleteAns(qid);await API.deleteQ(qid)}}
   }catch(err){console.error(err);$('#qMsg').textContent='保存できなかった。もう一度'}finally{t.disabled=false}
 };
 $('#qList').addEventListener('focusout',()=>setTimeout(renderFuture,50));
