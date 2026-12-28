@@ -40,8 +40,10 @@ export async function connect() {
       if (!s || !s.exists()) s = await getDoc(r);
       return s.exists() ? s.data().d : null;
     },
-    vote: (cat, nom) => setDoc(doc(db, 'bnk_votes', `${cat}_${uid}`), { cat, nom, uid, at: Date.now() }),
-    unvote: cat => deleteDoc(doc(db, 'bnk_votes', `${cat}_${uid}`)),
+    // 1部門につき1人3票まで（1つの文書に票の配列を持つ）
+    setVotes: (cat, noms) => noms.length
+      ? setDoc(doc(db, 'bnk_votes', `${cat}_${uid}`), { cat, noms: noms.slice(0, 3), uid, at: Date.now() })
+      : deleteDoc(doc(db, 'bnk_votes', `${cat}_${uid}`)),
     addPred: (id, row) => setDoc(doc(db, 'bnk_p', id), { ...row, openAt: Timestamp.fromMillis(row.openMs) }),
     judge: (id, result) => updateDoc(doc(db, 'bnk_p', id), { result }),
     deletePred: id => deleteDoc(doc(db, 'bnk_p', id)),

@@ -74,14 +74,17 @@ service cloud.firestore {
         && request.resource.data.d.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
       allow delete: if request.auth != null;
     }
-    // 投票：1人1部門1票（文書IDが「部門_本人」）
+    // 投票：1人1部門3票まで（文書IDが「部門_本人」、票は noms 配列）
     match /bnk_votes/{vid} {
       allow read: if true;
       allow create, update: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.cat in ['word','photo','tweet']
         && vid == request.resource.data.cat + '_' + request.auth.uid
-        && request.resource.data.nom is string && request.resource.data.nom.size() <= 64;
+        && request.resource.data.keys().hasOnly(['cat','noms','uid','at'])
+        && request.resource.data.noms is list
+        && request.resource.data.noms.size() >= 1 && request.resource.data.noms.size() <= 3
+        && request.resource.data.noms.toSet().size() == request.resource.data.noms.size();
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
     // 正解は一年後：来年の予想。開封日（1年後）を過ぎたら誰でも判定できる

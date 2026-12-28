@@ -161,14 +161,14 @@ details[open].panel summary::after{content:"－"}
 </div>
 
 <script type="module">
-import { connect } from './bnk.js?v=3';
+import { connect } from './bnk.js?v=4';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d=''){try{return localStorage.getItem(k)??d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const CATS={
-  word:{t:'理雀流行語大賞',sub:'今年いちばん聞いた・言った言葉',desc:'今年の理雀でいちばん流行った言葉を決める。1人1票、何度でも入れ直せる。',nom:'言葉をノミネートする'},
-  photo:{t:'理雀写真大賞',sub:'今年いちばんの一枚',desc:'今年いちばんの写真を決める。1人1票、何度でも入れ直せる。',nom:'写真をノミネートする'},
-  tweet:{t:'理雀ツイート大賞',sub:'今年いちばんのポスト',desc:'今年いちばんのX（ツイート）を決める。URLを貼るとそのまま表示される。鍵垢の投稿はスクショで。1人1票。',nom:'ポストをノミネートする'},
+  word:{t:'理雀流行語大賞',sub:'今年いちばん聞いた・言った言葉',desc:'今年の理雀でいちばん流行った言葉を決める。1人3票まで、何度でも入れ直せる。',nom:'言葉をノミネートする'},
+  photo:{t:'理雀写真大賞',sub:'今年いちばんの一枚',desc:'今年いちばんの写真を決める。1人3票まで、何度でも入れ直せる。',nom:'写真をノミネートする'},
+  tweet:{t:'理雀ツイート大賞',sub:'今年いちばんのポスト',desc:'今年いちばんのX（ツイート）を決める。URLを貼るとそのまま表示される。鍵垢の投稿はスクショで。1人3票まで。',nom:'ポストをノミネートする'},
 };
 let API=null,UID='',NOMS=[],VOTES=[],PS=[],TAB='word';
 let MYNAME=ls.get('rj-name');$('#myName').value=MYNAME;
@@ -228,14 +228,17 @@ $('#nomForm').onsubmit=async e=>{
 const IMG=new Map();
 function ranking(cat){
   const noms=NOMS.filter(n=>n.cat===cat);const ids=new Set(noms.map(n=>n.id));const cnt={};
-  VOTES.forEach(v=>{if(v.cat===cat&&ids.has(v.nom))cnt[v.nom]=(cnt[v.nom]||0)+1});
+  VOTES.forEach(v=>{if(v.cat!==cat)return;new Set(vnoms(v)).forEach(id=>{if(ids.has(id))cnt[id]=(cnt[id]||0)+1})});
   const list=noms.map(n=>({...n,v:cnt[n.id]||0})).sort((a,b)=>b.v-a.v||a.createdAt-b.createdAt);
   let r=0,prev=-1;list.forEach((n,i)=>{if(n.v!==prev){r=i+1;prev=n.v}n.rank=r});return list;
 }
-const myVote=cat=>VOTES.find(v=>v.cat===cat&&v.uid===UID)?.nom||null;
+const MAXV=3;
+const vnoms=v=>(Array.isArray(v.noms)?v.noms:v.nom?[v.nom]:[]).slice(0,MAXV);
+// 自分の票（消されたノミネートへの票は数えない）
+const myVotes=cat=>{const ids=new Set(NOMS.filter(n=>n.cat===cat).map(n=>n.id));const v=VOTES.find(v=>v.cat===cat&&v.uid===UID);return v?[...new Set(vnoms(v))].filter(id=>ids.has(id)):[]};
 function renderAward(){
-  if(TAB==='future')return;const list=ranking(TAB);const mv=myVote(TAB);const total=list.reduce((a,n)=>a+n.v,0);const max=Math.max(1,...list.map(n=>n.v));
-  $('#voteInfo').textContent=list.length?`ノミネート${list.length}件・合計${total}票${mv?'・あなたは投票済み（押し直しで変更）':'・まだ投票していない'}`:'';
+  if(TAB==='future')return;const list=ranking(TAB);const mv=myVotes(TAB);const left=MAXV-mv.length;const total=list.reduce((a,n)=>a+n.v,0);const max=Math.max(1,...list.map(n=>n.v));
+  $('#voteInfo').textContent=list.length?`ノミネート${list.length}件・合計${total}票・あなたの票 ${mv.length}/${MAXV}${left?`（あと${left}票）`:'（使い切り。取り消すと入れ直せる）'}`:'';
   const ul=$('#nomList');
   if(!list.length){ul.innerHTML=`<li class="empty">まだノミネートがない。上の「${esc(CATS[TAB].nom)}」から最初の1件をどうぞ。</li>`;return}
   // 既存の要素を使い回して、写真や埋め込みを再読み込みしない
@@ -244,10 +247,10 @@ function renderAward(){
   list.forEach(n=>{
     let li=keep.get(n.id);
     if(!li){li=document.createElement('li');li.className='nom';li.dataset.id=n.id;li.innerHTML=nomBody(n);hydrate(li,n)}
-    li.className=`nom${n.v&&n.rank<=3?' r'+n.rank:''}${mv===n.id?' mine-vote':''}`;
+    li.className=`nom${n.v&&n.rank<=3?' r'+n.rank:''}${mv.includes(n.id)?' mine-vote':''}`;
     li.querySelector('.rank').textContent=n.rank;
     li.querySelector('.bar i').style.width=(n.v/max*100)+'%';li.querySelector('.vbar b').textContent=n.v+'票';
-    const vb=li.querySelector('.vote');vb.classList.toggle('on',mv===n.id);vb.textContent=mv===n.id?'✓ 投票中（取り消す）':'これに投票';
+    const vb=li.querySelector('.vote');const on=mv.includes(n.id);vb.classList.toggle('on',on);vb.disabled=!on&&left<=0;vb.textContent=on?'✓ 投票中（取り消す）':left>0?`これに投票（あと${left}票）`:'3票使い切り';
     frag.appendChild(li);keep.delete(n.id);
   });
   ul.innerHTML='';ul.appendChild(frag);
@@ -264,7 +267,7 @@ function nomBody(n){
     ${canDel?`<button class="del" aria-label="このノミネートを削除" title="削除">×</button>`:''}`;
 }
 function hydrate(li,n){
-  li.querySelector('.vote').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{if(myVote(n.cat)===n.id)await API.unvote(n.cat);else await API.vote(n.cat,n.id)}catch(err){console.error(err);alertMsg('投票できなかった。もう一度')}finally{b.disabled=false}};
+  li.querySelector('.vote').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const mv=myVotes(n.cat);if(mv.includes(n.id))await API.setVotes(n.cat,mv.filter(x=>x!==n.id));else if(mv.length<MAXV)await API.setVotes(n.cat,[...mv,n.id])}catch(err){console.error(err);alertMsg('投票できなかった。もう一度')}finally{b.disabled=false;renderAward()}};
   const d=li.querySelector('.del');if(d)d.onclick=async()=>{if(!confirm(n.hasImg&&n.by!==UID?'この画像を削除する？（画像は誰でも消せる）':'このノミネートを削除する？'))return;try{await API.deleteNom(n.id,n.hasImg)}catch(err){console.error(err);alertMsg('削除できなかった')}};
   if(n.hasImg){const im=li.querySelector('.ph');const set=d=>{if(d)im.src=d;else im.alt='写真を読み込めなかった'};if(IMG.has(n.id))set(IMG.get(n.id));else API.getImg(n.id).then(d=>{if(d)IMG.set(n.id,d);set(d)}).catch(()=>set(null))}
   if(n.cat==='tweet'&&!n.hasImg)loadTw(li);
