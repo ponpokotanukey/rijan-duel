@@ -150,7 +150,7 @@ details[open].panel summary::after{content:"－"}
     <div class="list" id="pList"></div>
   </section>
 
-  <p class="foot">投稿・投票はこの端末ごと。消したい投稿は投稿した端末から削除できる（写真は誰でも削除可）。</p>
+  <p class="foot">投稿・投票はこの端末ごと。消したい投稿は投稿した端末から削除できる（写真・スクショは誰でも削除可）。</p>
 </div>
 
 <div id="show" hidden role="dialog" aria-modal="true" aria-label="大賞発表">
@@ -168,7 +168,7 @@ const ls={get(k,d=''){try{return localStorage.getItem(k)??d}catch{return d}},set
 const CATS={
   word:{t:'理雀流行語大賞',sub:'今年いちばん聞いた・言った言葉',desc:'今年の理雀でいちばん流行った言葉を決める。1人1票、何度でも入れ直せる。',nom:'言葉をノミネートする'},
   photo:{t:'理雀写真大賞',sub:'今年いちばんの一枚',desc:'今年いちばんの写真を決める。1人1票、何度でも入れ直せる。',nom:'写真をノミネートする'},
-  tweet:{t:'理雀ツイート大賞',sub:'今年いちばんのポスト',desc:'今年いちばんのX（ツイート）を決める。投稿のURLを貼るとそのまま表示される。1人1票。',nom:'ポストをノミネートする'},
+  tweet:{t:'理雀ツイート大賞',sub:'今年いちばんのポスト',desc:'今年いちばんのX（ツイート）を決める。URLを貼るとそのまま表示される。鍵垢の投稿はスクショで。1人1票。',nom:'ポストをノミネートする'},
 };
 let API=null,UID='',NOMS=[],VOTES=[],PS=[],TAB='word';
 let MYNAME=ls.get('rj-name');$('#myName').value=MYNAME;
@@ -183,7 +183,7 @@ function setTab(t){TAB=CATS[t]||t==='future'?t:'word';document.querySelectorAll(
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 
 // ---- nomination form ----
-let photoData='';
+let photoData='',TM='url';
 function buildForm(){
   const c=CATS[TAB];$('#aTitle').innerHTML=`<small>${esc(c.sub)}</small>${esc(c.t)}`;$('#aDesc').textContent=c.desc;$('#nomSum').textContent=c.nom;$('#nomMsg').textContent='';photoData='';
   const f=$('#nomForm');
@@ -191,9 +191,12 @@ function buildForm(){
     <label class="f" for="fNote">由来・説明（任意）</label><textarea id="fNote" maxlength="80" placeholder="誰がいつ言い出したか など"></textarea>`;
   if(TAB==='photo')f.innerHTML=`<label class="f">写真</label><div class="drop" id="drop"><input type="file" id="fFile" accept="image/*" aria-label="写真を選ぶ"><span id="dropTxt" class="mut">タップして写真を選ぶ</span></div>
     <label class="f" for="fText">タイトル（任意）</label><input type="text" id="fText" maxlength="30" placeholder="例：夏合宿、役満の瞬間">`;
-  if(TAB==='tweet')f.innerHTML=`<label class="f" for="fUrl">ポストのURL</label><input type="url" id="fUrl" required placeholder="https://x.com/ユーザー名/status/1234…">
+  if(TAB==='tweet')f.innerHTML=`<div class="chips" role="radiogroup" aria-label="ノミネート方法" style="margin-top:4px"><button type="button" class="on" data-tm="url" role="radio" aria-checked="true">URLを貼る</button><button type="button" data-tm="img" role="radio" aria-checked="false">スクショを貼る</button></div>
+    <div id="tmUrl"><label class="f" for="fUrl">ポストのURL</label><input type="url" id="fUrl" placeholder="https://x.com/ユーザー名/status/1234…"><p class="mut" style="margin:6px 0 0;font-size:13px">鍵垢の投稿はURLだと表示されないので「スクショを貼る」で。</p></div>
+    <div id="tmImg" hidden><label class="f">スクショ</label><div class="drop" id="drop"><input type="file" id="fFile" accept="image/*" aria-label="スクショを選ぶ"><span id="dropTxt" class="mut">タップしてスクショを選ぶ</span></div><p class="mut" style="margin:6px 0 0;font-size:13px">⚠ このページはURLを知っていれば誰でも見られる。鍵垢の投稿は、投稿した本人にOKをもらってから貼ってね。</p></div>
     <label class="f" for="fNote">ひとこと（任意）</label><input type="text" id="fNote" maxlength="60" placeholder="推しポイント">`;
   f.insertAdjacentHTML('beforeend','<button type="submit" style="width:100%;margin-top:12px" id="fSub">ノミネート</button>');
+  f.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{TM=b.dataset.tm;f.querySelectorAll('[data-tm]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)});$('#tmUrl').hidden=TM!=='url';$('#tmImg').hidden=TM!=='img'});TM='url';
   const ff=$('#fFile');if(ff)ff.onchange=async e=>{const file=e.target.files[0];if(!file)return;$('#dropTxt').textContent='読み込み中…';
     try{photoData=await shrink(file);$('#drop').innerHTML=`<img src="${photoData}" alt="選んだ写真"><input type="file" id="fFile" accept="image/*" aria-label="写真を選び直す">`;$('#fFile').onchange=ff.onchange}catch(err){$('#dropTxt').textContent='読み込めなかった。別の写真で試して';photoData=''}};
 }
@@ -211,9 +214,11 @@ $('#nomForm').onsubmit=async e=>{
   if(TAB==='word'){row.text=$('#fText').value.trim().slice(0,30);row.note=$('#fNote').value.trim().slice(0,80);if(!row.text){msg.textContent='言葉を入れて';return}
     if(NOMS.some(n=>n.cat==='word'&&n.text===row.text)){msg.textContent='同じ言葉がもうノミネートされている。そっちに投票しよう';return}}
   if(TAB==='photo'){if(!photoData){msg.textContent='写真を選んで';return}row.text=$('#fText').value.trim().slice(0,30);row.hasImg=true}
-  if(TAB==='tweet'){const m=$('#fUrl').value.trim().match(TWRE);if(!m){msg.textContent='XのポストのURL（…/status/数字）を貼って';return}
-    row.url=`https://twitter.com/${m[1]}/status/${m[2]}`;row.note=$('#fNote').value.trim().slice(0,60);
-    if(NOMS.some(n=>n.cat==='tweet'&&n.url.endsWith('/status/'+m[2]))){msg.textContent='このポストはもうノミネートされている';return}}
+  if(TAB==='tweet'){row.note=$('#fNote').value.trim().slice(0,60);
+    if(TM==='img'){if(!photoData){msg.textContent='スクショを選んで';return}row.hasImg=true}
+    else{const m=$('#fUrl').value.trim().match(TWRE);if(!m){msg.textContent='XのポストのURL（…/status/数字）を貼って';return}
+      row.url=`https://twitter.com/${m[1]}/status/${m[2]}`;
+      if(NOMS.some(n=>n.cat==='tweet'&&n.url.endsWith('/status/'+m[2]))){msg.textContent='このポストはもうノミネートされている';return}}}
   $('#fSub').disabled=true;msg.textContent='送信中…';
   try{const id=rid();if(row.hasImg)IMG.set(id,photoData);await API.addNom(id,row,row.hasImg?photoData:null);msg.textContent='ノミネートした！';buildForm();$('#nomBox').open=false}
   catch(err){console.error(err);msg.textContent='送れなかった。通信を確認してもう一度'}finally{const b=$('#fSub');if(b)b.disabled=false}
@@ -248,20 +253,21 @@ function renderAward(){
   ul.innerHTML='';ul.appendChild(frag);
 }
 function nomBody(n){
-  const canDel=n.by===UID||n.cat==='photo';
+  const canDel=n.by===UID||n.hasImg;
   let body='';
   if(n.cat==='word')body=`<div class="word">${esc(n.text)}</div>${n.note?`<div class="note">${esc(n.note)}</div>`:''}`;
   if(n.cat==='photo')body=`<img class="ph" alt="${esc(n.text||'ノミネート写真')}" loading="lazy">${n.text?`<div class="ttl">${esc(n.text)}</div>`:''}`;
-  if(n.cat==='tweet')body=`<div class="tw"><blockquote class="twitter-tweet" data-dnt="true" data-theme="dark" data-lang="ja"><a href="${esc(n.url)}">${esc(n.url)}</a></blockquote></div>${n.note?`<div class="note">💬 ${esc(n.note)}</div>`:''}`;
+  if(n.cat==='tweet'&&n.hasImg)body=`<img class="ph" alt="ノミネートされたポストのスクショ" loading="lazy">${n.note?`<div class="note">💬 ${esc(n.note)}</div>`:''}`;
+  else if(n.cat==='tweet')body=`<div class="tw"><blockquote class="twitter-tweet" data-dnt="true" data-theme="dark" data-lang="ja"><a href="${esc(n.url)}">${esc(n.url)}</a></blockquote></div>${n.note?`<div class="note">💬 ${esc(n.note)}</div>`:''}`;
   return `<div class="rank"></div><div style="min-width:0">${body}<div class="by">推薦：${esc(n.byName||'名無し')}</div>
     <div class="vbar"><div class="bar"><i></i></div><b></b></div><div class="vrow"><button class="vote"></button></div></div>
     ${canDel?`<button class="del" aria-label="このノミネートを削除" title="削除">×</button>`:''}`;
 }
 function hydrate(li,n){
   li.querySelector('.vote').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{if(myVote(n.cat)===n.id)await API.unvote(n.cat);else await API.vote(n.cat,n.id)}catch(err){console.error(err);alertMsg('投票できなかった。もう一度')}finally{b.disabled=false}};
-  const d=li.querySelector('.del');if(d)d.onclick=async()=>{if(!confirm(n.cat==='photo'&&n.by!==UID?'この写真を削除する？（誰でも消せる）':'このノミネートを削除する？'))return;try{await API.deleteNom(n.id,n.hasImg)}catch(err){console.error(err);alertMsg('削除できなかった')}};
-  if(n.cat==='photo'){const im=li.querySelector('.ph');const set=d=>{if(d)im.src=d;else im.alt='写真を読み込めなかった'};if(IMG.has(n.id))set(IMG.get(n.id));else API.getImg(n.id).then(d=>{if(d)IMG.set(n.id,d);set(d)}).catch(()=>set(null))}
-  if(n.cat==='tweet')loadTw(li);
+  const d=li.querySelector('.del');if(d)d.onclick=async()=>{if(!confirm(n.hasImg&&n.by!==UID?'この画像を削除する？（画像は誰でも消せる）':'このノミネートを削除する？'))return;try{await API.deleteNom(n.id,n.hasImg)}catch(err){console.error(err);alertMsg('削除できなかった')}};
+  if(n.hasImg){const im=li.querySelector('.ph');const set=d=>{if(d)im.src=d;else im.alt='写真を読み込めなかった'};if(IMG.has(n.id))set(IMG.get(n.id));else API.getImg(n.id).then(d=>{if(d)IMG.set(n.id,d);set(d)}).catch(()=>set(null))}
+  if(n.cat==='tweet'&&!n.hasImg)loadTw(li);
 }
 function alertMsg(t){const m=$('#nomMsg');if(m)m.textContent=t}
 let twReady=null;
@@ -285,7 +291,7 @@ $('#show').onclick=e=>{
   if(SHOW.i>=SHOW.steps.length){$('#show').hidden=true;SHOW=null;return}
   const {r,g}=SHOW.steps[SHOW.i];const st=$('#sStage');
   st.innerHTML=`<div class="place${r===1?' p1':''}">${r===1?'🏆 大賞':'第'+r+'位'}</div>`+g.map(n=>{
-    if(n.cat==='photo')return `<img src="${esc(IMG.get(n.id)||'')}" alt="${esc(n.text||'受賞写真')}"><div class="big" style="font-size:clamp(22px,5vw,40px)">${esc(n.text||'')}</div><div class="sub">推薦：${esc(n.byName||'名無し')}・${n.v}票</div>`;
+    if(n.hasImg)return `<img src="${esc(IMG.get(n.id)||'')}" alt="${esc(n.text||'受賞写真')}"><div class="big" style="font-size:clamp(22px,5vw,40px)">${esc(n.text||n.note||'')}</div><div class="sub">推薦：${esc(n.byName||'名無し')}・${n.v}票</div>`;
     if(n.cat==='tweet'){const m=n.url.match(/twitter\.com\/([^/]+)\//);return `<div class="big" style="font-size:clamp(26px,6vw,52px)">@${esc(m?m[1]:'')}</div><div class="sub">${esc(n.note||'')}</div><div class="sub">推薦：${esc(n.byName||'名無し')}・${n.v}票</div>`}
     return `<div class="big">${esc(n.text)}</div>${n.note?`<div class="sub">${esc(n.note)}</div>`:''}<div class="sub">推薦：${esc(n.byName||'名無し')}・${n.v}票</div>`;
   }).join('<hr style="width:40%;border-color:var(--line)">');
