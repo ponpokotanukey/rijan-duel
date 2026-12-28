@@ -136,21 +136,18 @@ details[open].panel summary::after{content:"－"}
   </section>
 
   <section id="future" hidden>
-    <div class="sec-h"><h2><small>来年の理雀を予想しよう</small>正解は一年後</h2></div>
-    <p class="mut" style="margin:0">お題に答えておいて、1年後に答え合わせ。他の人の回答は答え合わせまで見えない。</p>
-    <details class="panel">
-      <summary>お題を出す</summary>
-      <form id="qForm" autocomplete="off">
-        <label class="f" for="qText">お題</label>
-        <input type="text" id="qText" maxlength="80" placeholder="例：来年の嶺上杯、理雀は何位？" required>
-        <label class="f" for="qChoices">選択肢（任意・1行に1つ、最大8個）</label>
-        <textarea id="qChoices" placeholder="空欄なら自由回答&#10;例：&#10;優勝&#10;2〜3位&#10;4位以下"></textarea>
-        <p class="mut" style="margin:6px 0 10px">開封日は今日から1年後。選択肢ありなら正解が入った時点で自動で的中判定する。</p>
-        <button type="submit" style="width:100%">お題を出す</button>
-      </form>
-      <div class="msg" id="qMsg"></div>
-    </details>
-    <div class="list" id="qList"></div>
+    <div class="sec-h"><h2><small>来年起こること、なんでも予想しよう</small>正解は一年後</h2></div>
+    <p class="mut" style="margin:0">理雀のことでも世の中のことでも、来年こうなると思うことを書いておく。1年後に開けて、当たったかどうかをみんなで判定する。</p>
+    <form class="panel" id="pForm" autocomplete="off">
+      <label class="f" for="pText" style="margin-top:0">あなたの予想</label>
+      <textarea id="pText" maxlength="120" placeholder="例：来年の嶺上杯で理雀が優勝する&#10;例：部長が役満を3回あがる&#10;例：新歓で10人入る"></textarea>
+      <label class="opt" style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="pSeal" style="width:22px;height:22px;margin-top:2px;accent-color:var(--gold)"><span>中身を1年後まで<b>封印</b>する<br><span class="mut">オンにすると、開封日まで自分以外には「封印中」としか見えない</span></span></label>
+      <button type="submit" style="width:100%" id="pSub">予想を残す</button>
+      <div class="msg" id="pMsg"></div>
+    </form>
+    <div id="pKing"></div>
+    <p class="mut" id="pInfo" style="margin:4px 0 10px"></p>
+    <div class="list" id="pList"></div>
   </section>
 
   <p class="foot">投稿・投票はこの端末ごと。消したい投稿は投稿した端末から削除できる（写真は誰でも削除可）。</p>
@@ -164,7 +161,7 @@ details[open].panel summary::after{content:"－"}
 </div>
 
 <script type="module">
-import { connect } from './bnk.js';
+import { connect } from './bnk.js?v=3';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d=''){try{return localStorage.getItem(k)??d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
@@ -173,7 +170,7 @@ const CATS={
   photo:{t:'理雀写真大賞',sub:'今年いちばんの一枚',desc:'今年いちばんの写真を決める。1人1票、何度でも入れ直せる。',nom:'写真をノミネートする'},
   tweet:{t:'理雀ツイート大賞',sub:'今年いちばんのポスト',desc:'今年いちばんのX（ツイート）を決める。投稿のURLを貼るとそのまま表示される。1人1票。',nom:'ポストをノミネートする'},
 };
-let API=null,UID='',NOMS=[],VOTES=[],QS=[],ANS=[],TAB='word';
+let API=null,UID='',NOMS=[],VOTES=[],PS=[],TAB='word';
 let MYNAME=ls.get('rj-name');$('#myName').value=MYNAME;
 $('#myName').oninput=e=>{MYNAME=e.target.value.trim().replace(/[<>]/g,'').slice(0,12);ls.set('rj-name',MYNAME)};
 const nm=()=>MYNAME||'名無し';
@@ -301,58 +298,48 @@ function confetti(){const c=document.createElement('div');c.className='confetti'
 // ---- 正解は一年後 ----
 const YEAR=365*24*3600*1000;
 const fmtDate=ms=>{const d=new Date(ms);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
-$('#qForm').onsubmit=async e=>{
-  e.preventDefault();if(!API)return;const msg=$('#qMsg');
-  const text=$('#qText').value.trim().slice(0,80);if(!text){msg.textContent='お題を入れて';return}
-  const ch=[...new Set($('#qChoices').value.split('\n').map(s=>s.trim().slice(0,30)).filter(Boolean))];
-  if(ch.length===1){msg.textContent='選択肢は2つ以上か、空欄に';return}if(ch.length>8){msg.textContent='選択肢は8個まで';return}
-  const now=Date.now();const row={text,choices:ch,by:UID,byName:nm(),createdAt:now,openMs:now+YEAR,answer:null};
-  msg.textContent='送信中…';
-  try{await API.addQ(rid(),row);msg.textContent='お題を出した！';$('#qText').value='';$('#qChoices').value=''}catch(err){console.error(err);msg.textContent='送れなかった。もう一度'}
+const openMs=p=>Number(p.openMs)||(p.openAt?.toMillis?.())||0;
+$('#pForm').onsubmit=async e=>{
+  e.preventDefault();if(!API)return;const msg=$('#pMsg');
+  const text=$('#pText').value.trim().slice(0,120);if(!text){msg.textContent='予想を書いて';return}
+  const now=Date.now();const row={text,sealed:$('#pSeal').checked,by:UID,byName:nm(),createdAt:now,openMs:now+YEAR,result:null};
+  $('#pSub').disabled=true;msg.textContent='送信中…';
+  try{await API.addPred(rid(),row);msg.textContent=`予想を残した！ ${fmtDate(row.openMs)}に答え合わせ`;$('#pText').value='';$('#pSeal').checked=false}
+  catch(err){console.error(err);msg.textContent='送れなかった。もう一度'}finally{$('#pSub').disabled=false}
 };
-const openMs=q=>Number(q.openMs)||(q.openAt?.toMillis?.())||0;
+const RES={hit:['🎯 的中','hit'],miss:['✖ ハズレ','miss'],half:['△ おしい','half']};
 function renderFuture(){
-  if(TAB!=='future')return;const box=$('#qList');const now=Date.now();
-  const active=document.activeElement;if(active&&active.closest&&active.closest('#qList')&&active.tagName==='INPUT')return; // 入力中は描き直さない
-  const qs=[...QS].sort((a,b)=>(a.answer!=null)-(b.answer!=null)||b.createdAt-a.createdAt);
-  if(!qs.length){box.innerHTML='<div class="empty">まだお題がない。上の「お題を出す」からどうぞ。</div>';return}
-  box.innerHTML=qs.map(q=>{
-    const ans=ANS.filter(a=>a.q===q.id);const mine=ans.find(a=>a.uid===UID);const om=openMs(q);const revealed=q.answer!=null;const canOpen=now>=om||q.by===UID;
+  if(TAB!=='future')return;const now=Date.now();const box=$('#pList');
+  const ps=[...PS].sort((a,b)=>b.createdAt-a.createdAt);
+  const opened=ps.filter(p=>now>=openMs(p));const judged=ps.filter(p=>p.result);
+  $('#pInfo').textContent=ps.length?`予想${ps.length}件${opened.length?`・開封済み${opened.length}件・判定済み${judged.length}件`:`・最初の開封は${fmtDate(Math.min(...ps.map(openMs)))}`}`:'';
+  // 的中王（判定が入ってから）
+  const tally={};judged.forEach(p=>{const k=p.byName||'名無し';tally[k]=tally[k]||{h:0,n:0};tally[k].n++;if(p.result==='hit')tally[k].h++});
+  const king=Object.entries(tally).filter(([,v])=>v.h).sort((a,b)=>b[1].h-a[1].h||a[1].n-b[1].n).slice(0,5);
+  $('#pKing').innerHTML=king.length?`<div class="panel" style="border-color:var(--gold)"><b class="dg" style="color:var(--gold);font-size:18px">👑 的中王</b><ul class="ans">${king.map(([n,v],i)=>`<li><span>${i+1}. ${esc(n)}</span><b>${v.h}/${v.n} 的中</b></li>`).join('')}</ul></div>`:'';
+  if(!ps.length){box.innerHTML='<div class="empty">まだ予想がない。最初の予想をどうぞ。</div>';return}
+  box.innerHTML=ps.map(p=>{
+    const om=openMs(p);const open=now>=om;const mine=p.by===UID;const hidden=p.sealed&&!open&&!mine;
     const days=Math.max(0,Math.ceil((om-now)/86400000));
-    let h=`<div class="q" data-q="${esc(q.id)}">${q.by===UID?`<button class="del" data-delq aria-label="お題を削除">×</button>`:''}
-      <span class="seal${revealed?' open':''}">${revealed?'✓ 答え合わせ済み':now>=om?'🔓 開封できる':'🔒 開封まであと'+days+'日'}</span>
-      <h3>${esc(q.text)}</h3><div class="mut" style="font-size:12px">出題：${esc(q.byName||'名無し')}・開封日 ${fmtDate(om)}・回答${ans.length}件</div>`;
-    if(!revealed){
-      if(q.choices?.length)h+=`<div class="chips">${q.choices.map(c=>`<button data-pick="${esc(c)}" class="${mine?.text===c?'on':''}">${esc(c)}</button>`).join('')}</div>`;
-      else h+=`<div class="vrow"><input type="text" maxlength="100" data-free placeholder="あなたの予想" value="${esc(mine?.text||'')}" aria-label="あなたの予想"><button class="sm" data-save style="flex:none">${mine?'更新':'回答'}</button></div>`;
-      h+=`<p class="mut" style="margin:8px 0 0;font-size:13px">${mine?`あなたの回答：<b style="color:var(--ink)">${esc(mine.text)}</b>（答え合わせまで変更できる）`:'まだ回答していない'}</p>`;
-      if(canOpen)h+=`<div class="vrow" style="margin-top:12px"><input type="text" maxlength="100" data-correct placeholder="${now>=om?'正解を入れて答え合わせ':'出題者は先に答え合わせもできる'}" aria-label="正解"><button class="sm ghost" data-open style="flex:none">答え合わせ</button></div>`;
-    }else{
-      h+=`<div class="correct">正解：<b>${esc(q.answer)}</b></div>`;
-      const isHit=a=>q.choices?.length?a.text===q.answer:!!a.hit;
-      const hits=ans.filter(isHit);
-      h+=`<p style="margin:10px 0 0;font-weight:900">${hits.length?`🎯 的中 ${hits.length}人：${hits.map(a=>esc(a.name||'名無し')).join('、')}`:'的中者なし'}</p>`;
-      h+=`<ul class="ans">${ans.sort((a,b)=>isHit(b)-isHit(a)).map(a=>`<li class="${isHit(a)?'hit':''}"><span><span class="t">${esc(a.text)}</span><br><span class="n">${esc(a.name||'名無し')}</span></span>${!q.choices?.length&&q.by===UID?`<button class="sm ghost" data-hit="${esc(a.id)}" data-v="${a.hit?0:1}" style="flex:none">${a.hit?'的中を外す':'的中にする'}</button>`:isHit(a)?'🎯':''}</li>`).join('')||'<li class="mut">回答なし</li>'}</ul>`;
-      if(!q.choices?.length&&q.by===UID)h+=`<p class="mut" style="font-size:12px;margin:6px 0 0">自由回答なので、出題者が的中を付ける。</p>`;
-    }
-    return h+'</div>';
+    const badge=p.result?`<span class="seal${p.result==='hit'?' open':''}" style="${p.result==='miss'?'background:#8a8a8a':p.result==='half'?'background:#f0a24b':''}">${RES[p.result][0]}</span>`
+      :open?'<span class="seal open">🔓 判定待ち</span>':`<span class="seal">${p.sealed?'🔒 封印中':'⏳'} 開封まであと${days}日</span>`;
+    return `<div class="q" data-p="${esc(p.id)}">${mine?`<button class="del" data-delp aria-label="この予想を削除">×</button>`:''}
+      ${badge}
+      <h3 style="${hidden?'color:var(--mut)':''}">${hidden?'🔒 封印された予想':esc(p.text)}</h3>
+      <div class="mut" style="font-size:12px">予想：${esc(p.byName||'名無し')}・${fmtDate(p.createdAt)}・開封日 ${fmtDate(om)}${mine&&p.sealed&&!open?'・封印中（あなたにだけ見えている）':''}</div>
+      ${open?`<div class="chips">${Object.entries(RES).map(([k,[l]])=>`<button data-res="${k}" class="${p.result===k?'on':''}">${l}</button>`).join('')}</div><p class="mut" style="font-size:12px;margin:6px 0 0">判定はみんなで。押し直しで変更できる</p>`:''}
+    </div>`;
   }).join('');
 }
-$('#qList').onclick=async e=>{
-  const card=e.target.closest('.q');if(!card||!API)return;const qid=card.dataset.q;const q=QS.find(x=>x.id===qid);if(!q)return;
-  const t=e.target.closest('button');if(!t)return;t.disabled=true;
+$('#pList').onclick=async e=>{
+  const card=e.target.closest('.q');const t=e.target.closest('button');if(!card||!t||!API)return;const id=card.dataset.p;const p=PS.find(x=>x.id===id);if(!p)return;
+  t.disabled=true;
   try{
-    if(t.dataset.pick!=null)await API.answer(qid,nm(),t.dataset.pick);
-    else if(t.hasAttribute('data-save')){const v=card.querySelector('[data-free]').value.trim().slice(0,100);if(v){await API.answer(qid,nm(),v);card.querySelector('[data-free]').blur()}}
-    else if(t.hasAttribute('data-open')){const inp=card.querySelector('[data-correct]');let v=inp.value.trim().slice(0,100);
-      if(q.choices?.length&&!q.choices.includes(v)){alert('選択肢のどれかをそのまま入れて：'+q.choices.join(' / '));return}
-      if(v&&confirm(`正解「${v}」で答え合わせする？（全員の回答が公開される）`)){inp.blur();await API.setAnswer(qid,v)}}
-    else if(t.dataset.hit)await API.setHit(t.dataset.hit,t.dataset.v==='1');
-    else if(t.hasAttribute('data-delq')){if(confirm(ANS.some(a=>a.q===qid)?'このお題を削除する？（集まった回答も見えなくなる）':'このお題を削除する？')){if(ANS.some(a=>a.q===qid&&a.uid===UID))await API.deleteAns(qid);await API.deleteQ(qid)}}
-  }catch(err){console.error(err);$('#qMsg').textContent='保存できなかった。もう一度'}finally{t.disabled=false}
+    if(t.dataset.res)await API.judge(id,p.result===t.dataset.res?null:t.dataset.res);
+    else if(t.hasAttribute('data-delp')){if(confirm('この予想を削除する？'))await API.deletePred(id)}
+  }catch(err){console.error(err);$('#pMsg').textContent='保存できなかった。もう一度'}finally{t.disabled=false}
 };
-$('#qList').addEventListener('focusout',()=>setTimeout(renderFuture,50));
-$('#qList').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.matches('[data-free],[data-correct]')){e.preventDefault();e.target.closest('.vrow').querySelector('button').click()}});
+setInterval(()=>{if(TAB==='future')renderFuture()},60000);
 
 // ---- start ----
 setTab(location.hash.slice(1)||'word');
@@ -361,8 +348,7 @@ try{
   const S=x=>({id:x.id,...x.data});
   API.watchNoms(d=>{NOMS=d.map(S).filter(n=>CATS[n.cat]);renderAward()},err=>{console.error(err);$('#conn').textContent='読み込みエラー'});
   API.watchVotes(d=>{VOTES=d.map(S);renderAward()},console.error);
-  API.watchQs(d=>{QS=d.map(S).filter(q=>typeof q.text==='string');renderFuture()},console.error);
-  API.watchAns(d=>{ANS=d.map(S);renderFuture()},console.error);
+  API.watchPreds(d=>{PS=d.map(S).filter(p=>typeof p.text==='string');renderFuture()},console.error);
   if(TAB!=='future')buildForm();
 }catch(err){console.error(err);$('#conn').textContent='接続できなかった。再読み込みしてみて'}
 </script>

@@ -84,39 +84,23 @@ service cloud.firestore {
         && request.resource.data.nom is string && request.resource.data.nom.size() <= 64;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
-    // 正解は一年後：お題。正解の入力は出題者か、開封日を過ぎたら誰でも
-    match /bnk_q/{id} {
+    // 正解は一年後：来年の予想。開封日（1年後）を過ぎたら誰でも判定できる
+    match /bnk_p/{id} {
       allow read: if true;
       allow create: if request.auth != null
         && request.resource.data.by == request.auth.uid
-        && request.resource.data.text is string && request.resource.data.text.size() <= 80
-        && request.resource.data.choices is list && request.resource.data.choices.size() <= 8
-        && request.resource.data.answer == null
+        && request.resource.data.keys().hasOnly(['text','sealed','by','byName','createdAt','openMs','openAt','result'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 120
+        && request.resource.data.sealed is bool
+        && request.resource.data.byName is string && request.resource.data.byName.size() <= 12
+        && request.resource.data.result == null
         && request.resource.data.openAt is timestamp
         && request.resource.data.openAt > request.time + duration.value(360, 'd');
       allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer'])
-        && request.resource.data.answer is string && request.resource.data.answer.size() <= 100
-        && (resource.data.by == request.auth.uid || request.time >= resource.data.openAt);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['result'])
+        && (request.resource.data.result == null || request.resource.data.result in ['hit','miss','half'])
+        && request.time >= resource.data.openAt;
       allow delete: if request.auth != null && resource.data.by == request.auth.uid;
-    }
-    // 回答：本人のみ、答え合わせ前まで変更可。的中マークは出題者
-    match /bnk_a/{aid} {
-      allow read: if true;
-      allow create: if request.auth != null
-        && request.resource.data.uid == request.auth.uid
-        && aid == request.resource.data.q + '_' + request.auth.uid
-        && request.resource.data.hit == false
-        && request.resource.data.text is string && request.resource.data.text.size() <= 100
-        && get(/databases/$(database)/documents/bnk_q/$(request.resource.data.q)).data.answer == null;
-      allow update: if request.auth != null && (
-        (resource.data.uid == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','name','at'])
-          && request.resource.data.text is string && request.resource.data.text.size() <= 100
-          && get(/databases/$(database)/documents/bnk_q/$(resource.data.q)).data.answer == null)
-        || (get(/databases/$(database)/documents/bnk_q/$(resource.data.q)).data.by == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hit'])));
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
   }
 }

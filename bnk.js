@@ -21,8 +21,7 @@ export async function connect() {
     uid,
     watchNoms: (n, e) => watch('bnk_noms', n, e),
     watchVotes: (n, e) => watch('bnk_votes', n, e),
-    watchQs: (n, e) => watch('bnk_q', n, e),
-    watchAns: (n, e) => watch('bnk_a', n, e),
+    watchPreds: (n, e) => watch('bnk_p', n, e),
     async addNom(id, row, dataURL) {
       const b = writeBatch(db);
       if (dataURL) b.set(doc(db, 'bnk_imgs', id), { d: dataURL, owner: uid });
@@ -43,11 +42,8 @@ export async function connect() {
     },
     vote: (cat, nom) => setDoc(doc(db, 'bnk_votes', `${cat}_${uid}`), { cat, nom, uid, at: Date.now() }),
     unvote: cat => deleteDoc(doc(db, 'bnk_votes', `${cat}_${uid}`)),
-    addQ: (id, row) => setDoc(doc(db, 'bnk_q', id), { ...row, openAt: Timestamp.fromMillis(row.openMs) }),
-    setAnswer: (id, answer) => updateDoc(doc(db, 'bnk_q', id), { answer }),
-    deleteQ: id => deleteDoc(doc(db, 'bnk_q', id)),
-    answer: (q, name, text) => setDoc(doc(db, 'bnk_a', `${q}_${uid}`), { q, uid, name, text, at: Date.now(), hit: false }),
-    deleteAns: q => deleteDoc(doc(db, 'bnk_a', `${q}_${uid}`)),
-    setHit: (id, hit) => updateDoc(doc(db, 'bnk_a', id), { hit }),
+    addPred: (id, row) => setDoc(doc(db, 'bnk_p', id), { ...row, openAt: Timestamp.fromMillis(row.openMs) }),
+    judge: (id, result) => updateDoc(doc(db, 'bnk_p', id), { result }),
+    deletePred: id => deleteDoc(doc(db, 'bnk_p', id)),
   };
 }
